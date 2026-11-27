@@ -38,7 +38,7 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 - **No se hace una conexión directa.** Conectar con un banco pide un servidor (las llaves secretas no
   pueden vivir en una app del celular), costos y acuerdos, y la mayoría de los intermediarios funciona
   guardando la clave del banco del usuario, lo que va contra la regla del proyecto.
-- **Camino acordado:** importar extractos (CSV/PDF) que el usuario descarga de su banco, y registro
+- **Camino propuesto (falta confirmar):** importar extractos (CSV/PDF) que el usuario descarga de su banco, y registro
   rápido. Se adelantaría si se pide, a partir de un extracto real de cada banco.
 
 ## Pendiente de probar (en iPhone real)
