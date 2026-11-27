@@ -30,6 +30,12 @@ export interface Almacen {
   poner(tabla: Tabla, valor: { id: string }): Promise<void>;
   ponerVarios(tabla: Tabla, valores: { id: string }[]): Promise<void>;
   quitar(tabla: Tabla, id: string): Promise<void>;
+  /**
+   * Reemplaza TODAS las cuentas, movimientos y categorías de una sola vez
+   * (todo o nada: si algo falla, no queda a medias) y fija las banderas `meta`
+   * indicadas. Se usa al importar un respaldo.
+   */
+  reemplazar(datos: Omit<Datos, 'meta'>, meta: Record<string, unknown>): Promise<void>;
 }
 
 const NOMBRE_BD = 'registradora';
@@ -99,6 +105,16 @@ function crearAlmacenIndexedDB(bd: IDBDatabase): Almacen {
       tx.objectStore(tabla).delete(id);
       await terminar(tx);
     },
+    async reemplazar(datos, meta) {
+      const tx = bd.transaction(TABLAS, 'readwrite');
+      for (const tabla of ['cuentas', 'movimientos', 'categorias'] as const) {
+        const almacenTabla = tx.objectStore(tabla);
+        almacenTabla.clear();
+        for (const v of datos[tabla]) almacenTabla.put(v);
+      }
+      for (const [id, valor] of Object.entries(meta)) tx.objectStore('meta').put({ id, valor });
+      await terminar(tx); // si algo falla, IndexedDB deshace toda la transacción
+    },
   };
 }
 
@@ -126,6 +142,12 @@ export function crearAlmacenMemoria(persistente = false): Almacen {
     },
     async quitar(tabla, id) {
       tablas.get(tabla)!.delete(id);
+    },
+    async reemplazar(datos, meta) {
+      for (const tabla of ['cuentas', 'movimientos', 'categorias'] as const) {
+        tablas.set(tabla, new Map(datos[tabla].map((v) => [v.id, copia(v)])));
+      }
+      for (const [id, valor] of Object.entries(meta)) tablas.get('meta')!.set(id, { id, valor } as { id: string });
     },
   };
 }

@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { esFechaISO, etiquetaDia, hoyISO, sumarDias } from './fechas';
+import { esFechaISO, etiquetaDia, fechaCorta, hoyISO, sumarDias, textoHace } from './fechas';
+
+describe('fechaCorta', () => {
+  it('día, mes abreviado y año', () => {
+    expect(fechaCorta('2026-11-27')).toBe('27 nov 2026');
+    expect(fechaCorta('2026-01-05')).toBe('5 ene 2026');
+  });
+});
+
+describe('textoHace', () => {
+  const ahora = Date.parse('2026-11-27T20:00:00Z');
+  const hace = (ms: number) => textoHace(ahora - ms, ahora);
+  it('escala de momento a minutos, horas y días', () => {
+    expect(hace(10_000)).toBe('hace un momento');
+    expect(hace(5 * 60_000)).toBe('hace 5 min');
+    expect(hace(60 * 60_000)).toBe('hace 1 hora');
+    expect(hace(3 * 3_600_000)).toBe('hace 3 horas');
+    expect(hace(86_400_000)).toBe('hace 1 día');
+    expect(hace(9 * 86_400_000)).toBe('hace 9 días');
+  });
+  it('un reloj adelantado no da valores negativos', () => {
+    expect(textoHace(ahora + 5000, ahora)).toBe('hace un momento');
+  });
+});
 
 describe('hoyISO (hora de Colombia, UTC-5)', () => {
   it('de noche en Colombia todavía es el mismo día', () => {

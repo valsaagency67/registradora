@@ -3,7 +3,7 @@
  * y lo aplica a toda la app cambiando variables CSS (--fondo, --marca, ...).
  */
 import { paletaPorId, type Colores } from './paletas';
-import { aplicarTema, leerPaleta, leerTema, type Tema } from './preferencias';
+import { aplicarModoPrivado, aplicarTema, leerModoPrivado, leerPaleta, leerTema, type Tema } from './preferencias';
 
 export function modoEfectivo(tema: Tema): 'claro' | 'oscuro' {
   if (tema === 'claro' || tema === 'oscuro') return tema;
@@ -40,6 +40,7 @@ export function aplicarApariencia(): void {
 /** Al abrir la app: aplica lo guardado y sigue los cambios del modo del celular. */
 export function iniciarApariencia(): void {
   aplicarTema(leerTema());
+  aplicarModoPrivado(leerModoPrivado());
   aplicarApariencia();
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarApariencia);
 }

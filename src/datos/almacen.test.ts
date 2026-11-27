@@ -28,6 +28,20 @@ function pruebasComunes(nombre: string, crear: () => Promise<Almacen>) {
       expect(cuentas[0].saldoInicial).toBe(5);
     });
 
+    it('reemplazar cambia todo de una vez y respeta las banderas', async () => {
+      const a = await crear();
+      await a.poner('cuentas', cuenta('viejo', 'Viejo'));
+      await a.poner('meta', { id: 'otra', valor: 1 } as { id: string });
+      await a.reemplazar(
+        { cuentas: [cuenta('1', 'Nu'), cuenta('2', 'Nequi')], movimientos: [], categorias: [{ id: 'c', nombre: 'Comida', tipo: 'gasto' }] },
+        { ultimoRespaldo: 123 },
+      );
+      const d = await a.cargar();
+      expect(d.cuentas.map((c) => c.id).sort()).toEqual(['1', '2']); // 'viejo' ya no está
+      expect(d.categorias).toHaveLength(1);
+      expect(d.meta).toEqual({ otra: 1, ultimoRespaldo: 123 }); // las banderas no mencionadas se conservan
+    });
+
     it('guarda las banderas internas en meta', async () => {
       const a = await crear();
       await a.poner('meta', { id: 'categoriasSembradas', valor: true } as { id: string });

@@ -3,13 +3,16 @@
  * (para comprobar en el celular que todo quedó bien instalado).
  */
 import { useEffect, useState } from 'preact/hooks';
+import { TarjetaRespaldo } from '../componentes/TarjetaRespaldo';
 import { useEstado } from '../datos/usarEstado';
 import { aplicarApariencia } from '../ui/apariencia';
 import { PALETAS, type PaletaId } from '../ui/paletas';
 import {
+  guardarModoPrivado,
   guardarPaleta,
   guardarPantallaInicial,
   guardarTema,
+  leerModoPrivado,
   leerPaleta,
   leerPantallaInicial,
   leerTema,
@@ -26,6 +29,7 @@ export function Ajustes() {
   const [paleta, setPaleta] = useState<PaletaId>(leerPaleta);
   const [inicial, setInicial] = useState<PantallaInicial>(leerPantallaInicial);
   const [persistente, setPersistente] = useState<boolean | null>(null);
+  const [privado, setPrivado] = useState(leerModoPrivado);
 
   useEffect(() => {
     pedirAlmacenamientoPersistente().then(setPersistente);
@@ -36,6 +40,24 @@ export function Ajustes() {
       <header class="encabezado">
         <h1>Ajustes</h1>
       </header>
+
+      <TarjetaRespaldo />
+
+      <section class="tarjeta">
+        <p class="etiqueta">Modo privado</p>
+        <Selector
+          opciones={[
+            ['no', 'Ver montos'],
+            ['si', 'Ocultar montos'],
+          ]}
+          valor={privado ? 'si' : 'no'}
+          alCambiar={(v) => {
+            setPrivado(v === 'si');
+            guardarModoPrivado(v === 'si');
+          }}
+        />
+        <p class="nota">Difumina los montos de Inicio, Movimientos y Cuentas para usar la app frente a otras personas.</p>
+      </section>
 
       <section class="tarjeta">
         <p class="etiqueta">Color</p>

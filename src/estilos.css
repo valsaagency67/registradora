@@ -618,3 +618,58 @@ code {
   color: var(--marca-texto);
   font-weight: 600;
 }
+
+/* ---------- Respaldo y modo privado ---------- */
+
+.boton-secundario {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  border: 1px solid var(--marca);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--marca);
+  font-weight: 700;
+}
+
+.dos-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dos-botones .boton-secundario {
+  margin-top: 0;
+}
+
+.subtitulo {
+  margin: 18px 0 8px !important;
+}
+
+.estado-respaldo {
+  font-weight: 600;
+  margin: 4px 0 6px !important;
+}
+
+.estado-respaldo.alerta {
+  color: var(--marca);
+}
+
+.enlace-bloque {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  text-align: center;
+  padding: 12px 0;
+}
+
+/* Modo privado: los montos se difuminan (se siguen pudiendo tocar y usar) */
+html[data-privado] .oculta,
+html[data-privado] .numero,
+html[data-privado] .fila-monto {
+  color: transparent !important;
+  text-shadow: 0 0 0.7em var(--texto);
+  user-select: none;
+  -webkit-user-select: none;
+}

@@ -35,6 +35,17 @@ export function sumarDias(iso: string, dias: number): string {
   return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
 }
 
+/** "hace un momento", "hace 5 min", "hace 3 horas", "hace 2 días". */
+export function textoHace(desdeMs: number, ahoraMs: number): string {
+  const min = Math.floor(Math.max(0, ahoraMs - desdeMs) / 60_000);
+  if (min < 1) return 'hace un momento';
+  if (min < 60) return `hace ${min} min`;
+  const horas = Math.floor(min / 60);
+  if (horas < 24) return `hace ${horas} ${horas === 1 ? 'hora' : 'horas'}`;
+  const dias = Math.floor(horas / 24);
+  return `hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+}
+
 /** "Hoy", "Ayer" o algo como "vie, 27 nov" (con año si no es el actual). */
 export function etiquetaDia(iso: string, hoy: string): string {
   if (iso === hoy) return 'Hoy';
@@ -47,4 +58,14 @@ export function etiquetaDia(iso: string, hoy: string): string {
     ...(mismoAnio ? {} : { year: 'numeric' }),
     timeZone: 'UTC',
   }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** Fecha fija y corta para textos: "27 nov 2026" (no cambia con el día en que se lea). */
+export function fechaCorta(iso: string): string {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .formatToParts(new Date(`${iso}T00:00:00Z`))
+      .map((p) => [p.type, p.value]),
+  );
+  return `${partes.day} ${partes.month.replace('.', '')} ${partes.year}`;
 }

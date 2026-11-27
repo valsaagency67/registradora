@@ -14,6 +14,8 @@ const CLAVE_TEMA = 'registradora.tema';
 const CLAVE_PALETA = 'registradora.paleta';
 const CLAVE_INICIAL = 'registradora.pantallaInicial';
 const CLAVE_ULTIMA_CUENTA = 'registradora.ultimaCuenta';
+const CLAVE_PRIVADO = 'registradora.modoPrivado';
+const CLAVE_RESPALDO_POSPUESTO = 'registradora.respaldoPospuestoHasta';
 
 // Safari en modo privado puede lanzar error al usar localStorage: por eso
 // cada lectura/escritura va protegida y tiene un valor por defecto.
@@ -74,4 +76,29 @@ export function leerUltimaCuenta(): string | null {
 
 export function guardarUltimaCuenta(id: string): void {
   escribir(CLAVE_ULTIMA_CUENTA, id);
+}
+
+/** Modo privado: difumina los montos en pantalla (para usar la app en público). */
+export function leerModoPrivado(): boolean {
+  return leer(CLAVE_PRIVADO) === '1';
+}
+
+export function guardarModoPrivado(activo: boolean): void {
+  escribir(CLAVE_PRIVADO, activo ? '1' : '0');
+  aplicarModoPrivado(activo);
+}
+
+export function aplicarModoPrivado(activo: boolean): void {
+  const raiz = document.documentElement;
+  if (activo) raiz.dataset.privado = '';
+  else delete raiz.dataset.privado;
+}
+
+/** Hasta cuándo (milisegundos) el usuario pidió no ver el recordatorio de respaldo. */
+export function leerRespaldoPospuestoHasta(): number {
+  return Number(leer(CLAVE_RESPALDO_POSPUESTO)) || 0;
+}
+
+export function posponerRecordatorioRespaldo(horas: number): void {
+  escribir(CLAVE_RESPALDO_POSPUESTO, String(Date.now() + horas * 3_600_000));
 }

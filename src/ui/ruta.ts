@@ -35,6 +35,9 @@ export function useRuta(): Ruta {
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', alCambiar);
+    // Si la dirección cambió entre el dibujo inicial y esta suscripción (pasa
+    // si algo navega mientras la app arranca), el cambio se habría perdido.
+    setRuta(rutaDesdeHash(window.location.hash));
     return () => window.removeEventListener('hashchange', alCambiar);
   }, []);
   return ruta;

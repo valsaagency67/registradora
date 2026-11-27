@@ -9,6 +9,12 @@
 import { CATEGORIAS_INICIALES } from '../dominio/categorias';
 import { esPesosValido } from '../dominio/dinero';
 import { esFechaISO } from '../dominio/fechas';
+import {
+  crearRespaldo,
+  leerRespaldo,
+  serializarRespaldo,
+  type DatosRespaldo,
+} from '../dominio/respaldo';
 import type { Categoria, Cuenta, Movimiento, TipoMovimiento } from '../dominio/tipos';
 import type { Almacen } from './almacen';
 
@@ -19,9 +25,21 @@ export interface Estado {
   cuentas: Cuenta[];
   movimientos: Movimiento[];
   categorias: Categoria[];
+  /** Cuándo se hizo el último respaldo a archivo (milisegundos), o null si nunca. */
+  ultimoRespaldo: number | null;
+  /** ¿Hay una copia de lo que tenías antes de la última importación? */
+  hayRespaldoPrevio: boolean;
 }
 
-const ESTADO_VACIO: Estado = { listo: false, guardadoSeguro: true, cuentas: [], movimientos: [], categorias: [] };
+const ESTADO_VACIO: Estado = {
+  listo: false,
+  guardadoSeguro: true,
+  cuentas: [],
+  movimientos: [],
+  categorias: [],
+  ultimoRespaldo: null,
+  hayRespaldoPrevio: false,
+};
 
 let estado: Estado = ESTADO_VACIO;
 let almacen: Almacen | null = null;
@@ -67,6 +85,8 @@ export async function iniciar(a: Almacen): Promise<void> {
     cuentas: [...datos.cuentas].sort((x, y) => x.creadaEn - y.creadaEn),
     movimientos: datos.movimientos,
     categorias,
+    ultimoRespaldo: typeof datos.meta.ultimoRespaldo === 'number' ? datos.meta.ultimoRespaldo : null,
+    hayRespaldoPrevio: typeof datos.meta.respaldoPrevio === 'string',
   });
 }
 
@@ -156,4 +176,48 @@ export async function agregarMovimiento(datos: DatosMovimiento): Promise<Movimie
 export async function eliminarMovimiento(id: string): Promise<void> {
   await usarAlmacen().quitar('movimientos', id);
   cambiar({ movimientos: estado.movimientos.filter((m) => m.id !== id) });
+}
+
+// ---------- Respaldo ----------
+
+/** Lo que se guarda en un respaldo: tus cuentas, movimientos y categorías. */
+export function datosActuales(): DatosRespaldo {
+  return { cuentas: estado.cuentas, movimientos: estado.movimientos, categorias: estado.categorias };
+}
+
+/** Anota que acabas de guardar un respaldo en un archivo. */
+export async function marcarRespaldoHecho(ahoraMs: number = Date.now()): Promise<void> {
+  await usarAlmacen().poner('meta', { id: 'ultimoRespaldo', valor: ahoraMs } as { id: string });
+  cambiar({ ultimoRespaldo: ahoraMs });
+}
+
+/**
+ * Reemplaza todo lo que tienes por el contenido de un respaldo (ya validado).
+ * Antes de reemplazar, guarda una copia de lo actual para poder deshacer.
+ * `ultimoRespaldoMs`: la fecha del archivo importado; con undefined no cambia.
+ */
+export async function importarRespaldo(datos: DatosRespaldo, ultimoRespaldoMs?: number): Promise<void> {
+  const hayDatos = estado.cuentas.length + estado.movimientos.length > 0;
+  const meta: Record<string, unknown> = { categoriasSembradas: true };
+  if (ultimoRespaldoMs !== undefined) meta.ultimoRespaldo = ultimoRespaldoMs;
+  if (hayDatos) meta.respaldoPrevio = serializarRespaldo(crearRespaldo(datosActuales(), new Date()));
+
+  await usarAlmacen().reemplazar(datos, meta);
+  cambiar({
+    cuentas: [...datos.cuentas].sort((x, y) => x.creadaEn - y.creadaEn),
+    movimientos: datos.movimientos,
+    categorias: datos.categorias,
+    ultimoRespaldo: ultimoRespaldoMs !== undefined ? ultimoRespaldoMs : estado.ultimoRespaldo,
+    hayRespaldoPrevio: hayDatos ? true : estado.hayRespaldoPrevio,
+  });
+}
+
+/** Vuelve a lo que tenías antes de la última importación (y guarda lo actual para poder volver). */
+export async function restaurarAnterior(): Promise<'ok' | 'no-hay' | 'dañado'> {
+  const { meta } = await usarAlmacen().cargar();
+  if (typeof meta.respaldoPrevio !== 'string') return 'no-hay';
+  const leido = leerRespaldo(meta.respaldoPrevio);
+  if (!leido.ok) return 'dañado';
+  await importarRespaldo(leido.respaldo.datos);
+  return 'ok';
 }

@@ -21,7 +21,7 @@ para el atajo **Agregar gasto**.
 
 | Parte | Qué es | Dónde |
 |---|---|---|
-| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas), con pruebas | `src/dominio/` |
+| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas, respaldo, CSV), con pruebas | `src/dominio/` |
 | Datos en tu celular | IndexedDB, con acciones validadas | `src/datos/` |
 | Pantallas | Preact (versión liviana de React) | `src/pantallas/`, `src/componentes/`, `src/app.tsx` |
 | Colores y teclado | Paletas (Burdeos, Verde, Azul, Naranja, Grafito) y teclado con calculadora | `src/ui/` |
@@ -30,8 +30,9 @@ para el atajo **Agregar gasto**.
 
 ## Tus datos
 
-Se guardan solo en el celular (IndexedDB). Hasta la etapa 2 no hay respaldo: si
-borras los datos del sitio en Safari/Chrome o pierdes el celular, se pierden.
+Se guardan solo en el celular (IndexedDB). Si borras los datos del sitio en
+Safari/Chrome o pierdes el celular, se pierden: **haz respaldos** (Ajustes → Respaldo).
+La app te lo recuerda si pasan 7 días con movimientos nuevos sin respaldar.
 
 ## Para desarrolladores
 
@@ -48,6 +49,13 @@ npm run build   # versión final en dist/
 - [x] Etapa 1: cuentas, gastos e ingresos, calculadora, colores
   - La calculadora acepta `181.538+214.843+234000`, `(50k+20k)*2` y `1,2m`.
   - Punto y coma son miles cuando van seguidos de 3 dígitos (`1.500` = 1500); con `k`/`m` son decimales (`1,2m`).
-- [ ] Etapa 2: respaldo JSON y exportar CSV
+- [x] Etapa 2: respaldo JSON, importar con deshacer, CSV, recordatorio y modo privado
+  - **Respaldar:** Ajustes → Respaldar ahora → guardar en Archivos / iCloud Drive o enviar por WhatsApp.
+  - **Importar:** Ajustes → Importar un respaldo. Se valida el archivo completo antes de tocar tus datos.
+    Si tienes datos, pide confirmación y puedes deshacer la importación.
+  - **CSV:** separador `;` y UTF-8 con BOM, para abrir directo en Excel en español o importar en Sheets.
+- [ ] Etapa 2B: captura rápida (texto libre, jerga colombiana, categoría automática)
 - [ ] Etapa 3: transferencias y tarjeta de crédito
 - [ ] Etapas 4–10: resumen, programados, créditos, clientes, proyección, metas, Excel
+
+Más detalle y decisiones en [ROADMAP.md](ROADMAP.md).

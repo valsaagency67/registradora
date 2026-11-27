@@ -1,17 +1,21 @@
 /**
  * Inicio: cuánto tienes en total, en cada cuenta y tus últimos movimientos.
  */
+import { useState } from 'preact/hooks';
 import { FilaMovimiento } from '../componentes/FilaMovimiento';
+import { RecordatorioRespaldo } from '../componentes/RecordatorioRespaldo';
 import { useEstado } from '../datos/usarEstado';
 import { formatearPesos } from '../dominio/dinero';
 import { hoyISO } from '../dominio/fechas';
 import { ordenarMovimientos } from '../dominio/movimientos';
 import { saldosPorCuenta } from '../dominio/saldos';
+import { guardarModoPrivado, leerModoPrivado } from '../ui/preferencias';
 import { irA } from '../ui/ruta';
 import { esIOS, estaInstalada } from '../ui/sistema';
 
 export function Inicio() {
   const { listo, guardadoSeguro, cuentas, movimientos, categorias } = useEstado();
+  const [privado, setPrivado] = useState(leerModoPrivado);
 
   if (!listo) return <p class="nota centrado">Cargando…</p>;
 
@@ -37,11 +41,25 @@ export function Inicio() {
         </section>
       )}
 
+      <RecordatorioRespaldo />
+
       {!estaInstalada() && <ComoInstalar />}
 
       <section class="tarjeta">
-        <p class="etiqueta">Disponible</p>
-        <p class="cifra-grande">{formatearPesos(total)}</p>
+        <div class="titulo-seccion">
+          <p class="etiqueta">Disponible</p>
+          <button
+            class="enlace"
+            aria-pressed={privado}
+            onClick={() => {
+              setPrivado(!privado);
+              guardarModoPrivado(!privado);
+            }}
+          >
+            {privado ? 'Mostrar montos' : 'Ocultar montos'}
+          </button>
+        </div>
+        <p class="cifra-grande oculta">{formatearPesos(total)}</p>
         <p class="nota">
           {cuentas.length === 0
             ? 'Suma de tus cuentas (Nu, Nequi, efectivo…).'
