@@ -982,3 +982,157 @@ html[data-privado] .fila-monto {
 html[data-privado] .oculta-svg {
   filter: blur(5px);
 }
+
+/* ---------- Importar del banco ---------- */
+
+.boton-importar {
+  margin: 0 0 14px;
+}
+
+.campo-texto {
+  margin: 8px 0 4px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+select.campo {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--texto-suave) 50%), linear-gradient(135deg, var(--texto-suave) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.casilla input,
+.fila-imp-marca input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--marca);
+  flex: none;
+}
+
+.vista-previa {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.vista-previa td {
+  padding: 6px 10px;
+  border-top: 1px solid var(--borde);
+  color: var(--texto-suave);
+}
+
+.vista-previa tr.titulos td {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.lista-importar {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 14px;
+}
+
+.fila-imp {
+  display: flex;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.fila-imp.apagada .fila-imp-cuerpo {
+  opacity: 0.5;
+}
+
+.fila-imp-marca {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 44px;
+  flex: none;
+  padding-top: 4px;
+}
+
+.fila-imp-cuerpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.fila-imp-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fila-imp-desc {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fila-imp-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+
+.insignia {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--marca-suave);
+  color: var(--texto);
+}
+
+.fila-imp-controles {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.campo-corto {
+  flex: 1;
+  min-height: 44px;
+  padding: 6px 36px 6px 12px;
+  font-size: 0.95rem;
+}
+
+.ficha-chica {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.cabecera-importar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.cabecera-importar h1 {
+  font-size: 1.4rem;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.titulo-seccion .etiqueta {
+  white-space: nowrap;
+}

@@ -9,6 +9,7 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 - **Etapa 2** — Respaldo JSON (importar/exportar, con deshacer), CSV para Excel/Sheets,
   recordatorio de respaldo, modo privado (ocultar montos).
 
+- **Importar del banco (adelantada a pedido)** — CSV y texto pegado, con revisión, duplicados y deshacer.
 - **Etapa 4 (adelantada a pedido)** — Resumen y gráficas: ahorro del mes, ingresos vs. gastos,
   gasto por categoría y saldo total por día.
 
@@ -35,11 +36,24 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 
 ## Conectar con los bancos
 
-- **No se hace una conexión directa.** Conectar con un banco pide un servidor (las llaves secretas no
-  pueden vivir en una app del celular), costos y acuerdos, y la mayoría de los intermediarios funciona
-  guardando la clave del banco del usuario, lo que va contra la regla del proyecto.
-- **Camino propuesto (falta confirmar):** importar extractos (CSV/PDF) que el usuario descarga de su banco, y registro
-  rápido. Se adelantaría si se pide, a partir de un extracto real de cada banco.
+Estado verificado en noviembre de 2026 (fuentes: Superfinanciera y URF; el resto son blogs, sin confirmar):
+
+- **Es legal y obligatorio.** El Decreto 368 de 2026 obliga a las entidades vigiladas a compartir datos por APIs
+  estandarizadas, con autorización previa, expresa e informada del titular.
+- **Todavía no está operativo para apps como esta.** La Superfinanciera debe publicar el cronograma y los
+  estándares técnicos; después los bancos tienen hasta 12 meses para habilitar el acceso (ampliable). Las apps
+  receptoras de datos se registran en un directorio de la Superfinanciera y cumplen requisitos específicos.
+  Falta confirmar el calendario final.
+- **Por intermediarios, hoy es limitado.** Un directorio lista unos 16 de 164 bancos como accesibles por agregadores;
+  Nu y Bancolombia sin confirmar.
+
+Decisiones:
+
+- **Nunca** se pedirá ni guardará usuario o clave del banco, ni se hará scraping.
+- **Ahora:** importar archivos y texto (hecho). Es la misma tubería por la que entraría la conexión oficial.
+- **Cuando sea viable:** un conector oficial de finanzas abiertas con autorización del usuario, que entregue
+  filas al importador. Requiere un servidor y que quien publique la app (persona o empresa) se registre como
+  tercero receptor: decisión pendiente del dueño del proyecto.
 
 ## Pendiente de probar (en iPhone real)
 

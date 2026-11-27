@@ -7,9 +7,9 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 
-export type Ruta = 'inicio' | 'agregar' | 'movimientos' | 'resumen' | 'cuentas' | 'ajustes';
+export type Ruta = 'inicio' | 'agregar' | 'movimientos' | 'resumen' | 'cuentas' | 'importar' | 'ajustes';
 
-const RUTAS: Ruta[] = ['inicio', 'agregar', 'movimientos', 'resumen', 'cuentas', 'ajustes'];
+const RUTAS: Ruta[] = ['inicio', 'agregar', 'movimientos', 'resumen', 'cuentas', 'importar', 'ajustes'];
 
 export function rutaDesdeHash(hash: string): Ruta {
   const nombre = hash.replace(/^#\/?/, '').split(/[/?]/)[0];

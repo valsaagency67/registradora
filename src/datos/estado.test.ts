@@ -7,6 +7,8 @@ import {
   eliminarCuenta,
   datosActuales,
   eliminarMovimiento,
+  deshacerImportacion,
+  importarMovimientos,
   importarRespaldo,
   iniciar,
   marcarRespaldoHecho,
@@ -189,5 +191,106 @@ describe('respaldo de punta a punta', () => {
     reiniciarParaPruebas();
     await iniciar(almacen);
     expect(obtenerEstado().ultimoRespaldo).toBe(5555);
+  });
+});
+
+describe('importar movimientos del banco', () => {
+  const lote = [
+    { tipo: 'gasto' as const, monto: 18_000, fecha: '2026-11-20', nota: 'RAPPI', categoriaId: 'cat-comida', idExterno: 'imp:a' },
+    { tipo: 'gasto' as const, monto: 9_000, fecha: '2026-11-21', nota: 'UBER', categoriaId: 'cat-transporte', idExterno: 'imp:b' },
+    { tipo: 'ingreso' as const, monto: 120_000, fecha: '2026-11-22', nota: 'ABONO', categoriaId: null, idExterno: 'imp:c' },
+  ];
+  const saldoDe = (id: string) => {
+    const e = obtenerEstado();
+    return saldosPorCuenta(e.cuentas, e.movimientos).get(id);
+  };
+
+  it('mantenerSaldo: los movimientos entran pero el saldo actual no cambia', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 1_000_000); // el saldo "de hoy" que puso la persona
+    const r = await importarMovimientos(nu.id, lote, { mantenerSaldo: true });
+    expect(r.ids).toHaveLength(3);
+    expect(obtenerEstado().movimientos).toHaveLength(3);
+    expect(obtenerEstado().movimientos.every((m) => m.origen === 'importado' && m.idExterno)).toBe(true);
+    expect(saldoDe(nu.id)).toBe(1_000_000); // sin cambio
+    expect(obtenerEstado().cuentas[0].saldoInicial).toBe(1_000_000 - (120_000 - 27_000));
+  });
+
+  it('sin mantenerSaldo: los movimientos se suman al saldo', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 1_000_000);
+    await importarMovimientos(nu.id, lote, { mantenerSaldo: false });
+    expect(saldoDe(nu.id)).toBe(1_000_000 + 120_000 - 27_000);
+    expect(obtenerEstado().cuentas[0].saldoInicial).toBe(1_000_000);
+  });
+
+  it('deshacer quita los movimientos y devuelve el saldo inicial', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 1_000_000);
+    await agregarMovimiento({ tipo: 'gasto', monto: 500, cuentaId: nu.id, categoriaId: null, nota: 'mío', fecha: '2026-11-01' });
+    const antes = saldoDe(nu.id);
+    const r = await importarMovimientos(nu.id, lote, { mantenerSaldo: true });
+    await deshacerImportacion(r);
+    expect(obtenerEstado().movimientos.map((m) => m.nota)).toEqual(['mío']); // lo que ya tenías sigue
+    expect(obtenerEstado().cuentas[0].saldoInicial).toBe(1_000_000);
+    expect(saldoDe(nu.id)).toBe(antes);
+  });
+
+  it('lo importado sobrevive a reabrir la app', async () => {
+    const almacen = crearAlmacenMemoria(true);
+    await iniciar(almacen);
+    const nu = await crearCuenta('Nu', 1_000_000);
+    await importarMovimientos(nu.id, lote, { mantenerSaldo: true });
+    reiniciarParaPruebas();
+    await iniciar(almacen);
+    expect(obtenerEstado().movimientos).toHaveLength(3);
+    expect(saldoDe(nu.id)).toBe(1_000_000);
+  });
+
+  it('importar de nuevo lo mismo no duplica (y avisa si no hay nada nuevo)', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 0);
+    await importarMovimientos(nu.id, lote, { mantenerSaldo: false });
+    await expect(importarMovimientos(nu.id, lote, { mantenerSaldo: false })).rejects.toThrow('ya estaban importados');
+    const r = await importarMovimientos(nu.id, [...lote, { ...lote[0], idExterno: 'imp:nuevo', monto: 1 }], { mantenerSaldo: false });
+    expect(r.ids).toHaveLength(1);
+    expect(r.repetidos).toBe(3);
+    expect(obtenerEstado().movimientos).toHaveLength(4);
+  });
+
+  it('el mismo identificador en otra cuenta sí se importa', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 0);
+    const nequi = await crearCuenta('Nequi', 0);
+    await importarMovimientos(nu.id, lote, { mantenerSaldo: false });
+    const r = await importarMovimientos(nequi.id, lote, { mantenerSaldo: false });
+    expect(r.ids).toHaveLength(3);
+  });
+
+  it('todo o nada: un movimiento inválido no deja nada a medias', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 1_000_000);
+    const malo = [...lote, { ...lote[0], idExterno: 'imp:z', monto: 10.5 }];
+    await expect(importarMovimientos(nu.id, malo, { mantenerSaldo: true })).rejects.toThrow('Movimiento 4');
+    expect(obtenerEstado().movimientos).toHaveLength(0);
+    expect(obtenerEstado().cuentas[0].saldoInicial).toBe(1_000_000);
+    await expect(importarMovimientos(nu.id, [{ ...lote[0], fecha: '2026-02-30' }], { mantenerSaldo: false })).rejects.toThrow('fecha');
+    await expect(importarMovimientos(nu.id, [{ ...lote[0], categoriaId: 'cat-fantasma' }], { mantenerSaldo: false })).rejects.toThrow('categoría');
+  });
+
+  it('valida la cuenta y que haya algo que importar', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 0);
+    await expect(importarMovimientos('fantasma', lote, { mantenerSaldo: false })).rejects.toThrow('cuenta');
+    await expect(importarMovimientos(nu.id, [], { mantenerSaldo: false })).rejects.toThrow('No hay movimientos');
+  });
+
+  it('las notas largas se recortan y las categorías originales no se tocan', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 0);
+    const catsAntes = obtenerEstado().categorias.length;
+    await importarMovimientos(nu.id, [{ ...lote[0], nota: 'x'.repeat(500) }], { mantenerSaldo: false });
+    expect(obtenerEstado().movimientos[0].nota).toHaveLength(200);
+    expect(obtenerEstado().categorias).toHaveLength(catsAntes);
   });
 });

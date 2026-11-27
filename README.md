@@ -21,7 +21,7 @@ para el atajo **Agregar gasto**.
 
 | Parte | Qué es | Dónde |
 |---|---|---|
-| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas, respaldo, CSV, resumen), con pruebas | `src/dominio/` |
+| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas, respaldo, CSV, resumen, importar), con pruebas | `src/dominio/` |
 | Gráficas | SVG hecho a mano (sin librerías), con vista de tabla y modo privado | `src/componentes/graficos/` |
 | Datos en tu celular | IndexedDB, con acciones validadas | `src/datos/` |
 | Pantallas | Preact (versión liviana de React) | `src/pantallas/`, `src/componentes/`, `src/app.tsx` |
@@ -59,6 +59,13 @@ npm run build   # versión final en dist/
   - Ahorro del mes, ingresos y gastos, y comparación con el mes anterior.
   - Gráficas: ingresos vs. gastos (6 meses), gasto por categoría y saldo total (30 días). Cada una tiene su vista de tabla.
   - Colores de las series validados para daltonismo y contraste en claro y oscuro.
+- [x] Importar del banco (adelantada a pedido): archivo CSV o texto pegado (SMS, notificación, extracto)
+  - Sin claves ni conexiones: la app lee lo que tú le entregas; todo en el celular.
+  - Entiende separadores `;` `,` tab, fechas y montos a la colombiana, archivos de Excel en español (Windows-1252),
+    columnas de valor único o débito/crédito, y te pregunta las columnas si no las reconoce.
+  - Detecta duplicados (el mismo archivo dos veces, o algo que ya registraste a mano) y sugiere la categoría.
+  - Muestra el saldo antes y después, y se puede deshacer.
+  - Pendiente: PDF directo (hoy se copia y pega el texto) y la conexión oficial de finanzas abiertas (ver ROADMAP.md).
 - [ ] Etapa 2B: captura rápida (texto libre, jerga colombiana, categoría automática)
 - [ ] Etapa 3: transferencias y tarjeta de crédito
 - [ ] Etapas 5–10: programados, créditos, clientes, proyección a 6 meses, metas, Excel

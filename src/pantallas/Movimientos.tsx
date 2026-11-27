@@ -23,6 +23,10 @@ export function Movimientos() {
         <h1>Movimientos</h1>
       </header>
 
+      <button class="boton-secundario boton-importar" onClick={() => irA('importar')}>
+        Importar del banco
+      </button>
+
       {grupos.length === 0 ? (
         <section class="tarjeta vacia">
           <p>Aún no hay movimientos.</p>

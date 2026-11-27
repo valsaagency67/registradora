@@ -221,3 +221,95 @@ export async function restaurarAnterior(): Promise<'ok' | 'no-hay' | 'dañado'> 
   await importarRespaldo(leido.respaldo.datos);
   return 'ok';
 }
+
+// ---------- Importar movimientos del banco ----------
+
+export interface MovimientoImportado {
+  tipo: TipoMovimiento;
+  monto: number;
+  fecha: string;
+  nota: string;
+  categoriaId: string | null;
+  /** Identificador estable (ver dominio/importar.ts) para no importar dos veces lo mismo. */
+  idExterno: string;
+}
+
+export interface ResultadoImportacion {
+  ids: string[];
+  cuentaId: string;
+  /** Cuántos se saltaron por estar ya importados. */
+  repetidos: number;
+  /** El saldo inicial de la cuenta antes de importar (para poder deshacer). */
+  saldoInicialAnterior: number;
+}
+
+const MAXIMO_POR_IMPORTACION = 5000;
+
+/**
+ * Guarda de una vez los movimientos importados, todo o nada.
+ *
+ * `mantenerSaldo`: si es true, el saldo inicial de la cuenta se ajusta para que
+ * el saldo ACTUAL no cambie. Sirve cuando pusiste el saldo de hoy y estás
+ * importando movimientos que ya estaban incluidos en ese saldo. Si es false, los
+ * movimientos se suman al saldo (eran movimientos que la app aún no conocía).
+ */
+export async function importarMovimientos(
+  cuentaId: string,
+  lote: MovimientoImportado[],
+  opciones: { mantenerSaldo: boolean },
+): Promise<ResultadoImportacion> {
+  const cuenta = estado.cuentas.find((c) => c.id === cuentaId);
+  if (!cuenta) throw new Error('Elige una cuenta');
+  if (lote.length === 0) throw new Error('No hay movimientos para importar');
+  if (lote.length > MAXIMO_POR_IMPORTACION) throw new Error(`Son demasiados movimientos de una vez (máximo ${MAXIMO_POR_IMPORTACION}). Importa por partes.`);
+
+  const yaImportados = new Set(estado.movimientos.filter((m) => m.cuentaId === cuentaId && m.idExterno).map((m) => m.idExterno));
+  const nuevos: Movimiento[] = [];
+  const base = Date.now();
+  let repetidos = 0;
+
+  lote.forEach((f, i) => {
+    if (!esPesosValido(f.monto) || f.monto <= 0) throw new Error(`Movimiento ${i + 1}: el monto no es válido`);
+    if (!esFechaISO(f.fecha)) throw new Error(`Movimiento ${i + 1}: la fecha no es válida`);
+    if (f.categoriaId !== null && !estado.categorias.some((c) => c.id === f.categoriaId)) {
+      throw new Error(`Movimiento ${i + 1}: la categoría no existe`);
+    }
+    if (yaImportados.has(f.idExterno)) {
+      repetidos++;
+      return;
+    }
+    yaImportados.add(f.idExterno);
+    nuevos.push({
+      id: nuevoId(),
+      tipo: f.tipo,
+      monto: f.monto,
+      cuentaId,
+      categoriaId: f.categoriaId,
+      nota: f.nota.trim().slice(0, 200),
+      fecha: f.fecha,
+      creadoEn: base + i, // conserva el orden del archivo
+      origen: 'importado',
+      idExterno: f.idExterno,
+    });
+  });
+  if (nuevos.length === 0) throw new Error('Todos esos movimientos ya estaban importados');
+
+  const efecto = nuevos.reduce((s, m) => s + (m.tipo === 'ingreso' ? m.monto : -m.monto), 0);
+  const saldoInicialNuevo = opciones.mantenerSaldo ? cuenta.saldoInicial - efecto : cuenta.saldoInicial;
+  const cuentas = estado.cuentas.map((c) => (c.id === cuentaId ? { ...c, saldoInicial: saldoInicialNuevo } : c));
+  const movimientos = [...estado.movimientos, ...nuevos];
+
+  // Todo en una sola transacción: o se guardan los movimientos Y el ajuste del saldo, o nada.
+  await usarAlmacen().reemplazar({ cuentas, movimientos, categorias: estado.categorias }, {});
+  cambiar({ cuentas, movimientos });
+  return { ids: nuevos.map((m) => m.id), cuentaId, repetidos, saldoInicialAnterior: cuenta.saldoInicial };
+}
+
+/** Quita lo que trajo una importación y devuelve el saldo inicial a como estaba. */
+export async function deshacerImportacion(r: ResultadoImportacion): Promise<void> {
+  const quitar = new Set(r.ids);
+  const cuentas = estado.cuentas.map((c) => (c.id === r.cuentaId ? { ...c, saldoInicial: r.saldoInicialAnterior } : c));
+  const movimientos = estado.movimientos.filter((m) => !quitar.has(m.id));
+  await usarAlmacen().reemplazar({ cuentas, movimientos, categorias: estado.categorias }, {});
+  cambiar({ cuentas, movimientos });
+}

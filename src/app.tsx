@@ -8,6 +8,7 @@ import { AvisoEnPantalla } from './componentes/Aviso';
 import { Agregar } from './pantallas/Agregar';
 import { Ajustes } from './pantallas/Ajustes';
 import { Cuentas } from './pantallas/Cuentas';
+import { Importar } from './pantallas/Importar';
 import { Inicio } from './pantallas/Inicio';
 import { Movimientos } from './pantallas/Movimientos';
 import { Resumen } from './pantallas/Resumen';
@@ -16,6 +17,8 @@ import { registrarModoSinInternet } from './ui/sistema';
 
 export function App() {
   const ruta = useRuta();
+  // En Agregar e Importar el botón principal va abajo; la barra de navegación lo taparía.
+  const sinBarra = ruta === 'agregar' || ruta === 'importar';
   const [aplicarActualizacion, setAplicarActualizacion] = useState<(() => void) | null>(null);
 
   useEffect(() => {
@@ -23,7 +26,7 @@ export function App() {
   }, []);
 
   return (
-    <div class={`marco ${ruta === 'agregar' ? 'sin-barra' : ''}`}>
+    <div class={`marco ${sinBarra ? 'sin-barra' : ''}`}>
       {aplicarActualizacion && (
         <button class="aviso-actualizacion" onClick={aplicarActualizacion}>
           Hay una versión nueva. Toca para actualizar.
@@ -36,11 +39,12 @@ export function App() {
         {ruta === 'movimientos' && <Movimientos />}
         {ruta === 'resumen' && <Resumen />}
         {ruta === 'cuentas' && <Cuentas />}
+        {ruta === 'importar' && <Importar />}
         {ruta === 'ajustes' && <Ajustes />}
       </main>
 
       <AvisoEnPantalla />
-      {ruta !== 'agregar' && <BarraInferior ruta={ruta} />}
+      {!sinBarra && <BarraInferior ruta={ruta} />}
     </div>
   );
 }
