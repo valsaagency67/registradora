@@ -55,6 +55,11 @@ npm run build   # versión final en dist/
   - **Importar:** Ajustes → Importar un respaldo. Se valida el archivo completo antes de tocar tus datos.
     Si tienes datos, pide confirmación y puedes deshacer la importación.
   - **CSV:** separador `;` y UTF-8 con BOM, para abrir directo en Excel en español o importar en Sheets.
+- [x] **Rediseño minimalista** (a partir de una referencia de la persona dueña del proyecto)
+  - Paleta **Noche** por defecto (azul noche con resplandor, y su versión clara); las demás siguen en Ajustes → Color.
+  - Cifra enorme y centrada, pastillas, filas con emoji en un recuadro de color, paneles suaves sin bordes.
+  - Resumen: Gastos/Ingresos, barras diarias con promedio, dona por categoría con su lista, y las tendencias al final.
+  - Cada categoría tiene siempre el mismo emoji y color (los 8 matices validados; las demás, en gris).
 - [x] Etapa 4 (adelantada): Resumen y gráficas
   - Ahorro del mes, ingresos y gastos, y comparación con el mes anterior.
   - Gráficas: ingresos vs. gastos (6 meses), gasto por categoría y saldo total (30 días). Cada una tiene su vista de tabla.

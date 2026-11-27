@@ -102,7 +102,7 @@ export function GraficoSaldo({ puntos }: Props) {
           width={anchoPlano + 16}
           height={H}
           class="graf-superposicion"
-          tabIndex={0}
+          tabindex={0}
           role="slider"
           aria-label="Saldo por día"
           aria-valuemin={0}

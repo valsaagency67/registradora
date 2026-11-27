@@ -10,6 +10,7 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
   recordatorio de respaldo, modo privado (ocultar montos).
 
 - **Importar del banco (adelantada a pedido)** — CSV y texto pegado, con revisión, duplicados y deshacer.
+- **Rediseño minimalista** — paleta Noche, cifra grande, dona y barras diarias, filas con emoji.
 - **Captura rápida por voz y texto** — frases habladas, jerga colombiana, "borra el último", frecuentes.
 - **Extractos pegados y Wallet** — extracto de Nu (formato real), verificación de cuadre, varios archivos del Atajo de Wallet.
 - **Etapa 4 (adelantada a pedido)** — Resumen y gráficas: ahorro del mes, ingresos vs. gastos,
@@ -22,6 +23,13 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 - **Etapas 3, 5 a 10** (según el plan inicial): transferencias y tarjeta, programados y recurrentes,
   crédito a cuotas, clientes, proyección a 6 meses, metas, Excel (.xlsx).
   - El resumen se completa con la proyección cuando existan los programados.
+
+## Ideas del video de referencia que todavía no están
+
+- **Selector de período** (semanal, trimestral, año hasta la fecha, últimos 6 meses) como una hoja que sube desde abajo.
+- **Botón + flotante** sobre las listas.
+- **Registro desde la pantalla de bloqueo / Botón de Acción** con un Atajo que pide monto, categoría y descripción, y guarda
+  un archivo para importar (mismo camino que el Atajo de Wallet).
 
 ## Decisiones tomadas
 

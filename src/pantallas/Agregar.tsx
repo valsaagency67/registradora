@@ -135,7 +135,7 @@ export function Agregar() {
       {usuales.length > 0 && (
         <section class="grupo">
           <p class="etiqueta">Frecuentes</p>
-          <div class="fichas">
+          <div class="fichas fichas-fila">
             {usuales.map((f) => (
               <button
                 type="button"

@@ -9,7 +9,7 @@
 import type { Pesos } from './dinero';
 import { sumarDias } from './fechas';
 import { efectoEnSaldo } from './saldos';
-import type { Categoria, Cuenta, Movimiento } from './tipos';
+import type { Categoria, Cuenta, Movimiento, TipoMovimiento } from './tipos';
 
 export type Mes = string;
 
@@ -77,38 +77,43 @@ export interface FilaCategoria {
   id: string | null;
   nombre: string;
   total: Pesos;
-  /** Parte del gasto total del mes, de 0 a 1. */
+  /** Parte del total del mes, de 0 a 1. */
   participacion: number;
+  /** Cuántos movimientos tiene. */
+  cantidad: number;
 }
 
 export const ID_OTRAS = 'otras';
 
 /**
- * Gasto del mes por categoría, de mayor a menor. Si hay más de `maximo`
- * categorías, las más pequeñas se juntan en "Otras categorías" para que la
- * lista siga siendo legible.
+ * Gasto (o ingreso) del mes por categoría, de mayor a menor. Si hay más de
+ * `maximo` categorías, las más pequeñas se juntan en "Otras categorías" para
+ * que la lista siga siendo legible.
  */
 export function gastoPorCategoria(
   movimientos: Movimiento[],
   mes: Mes,
   categorias: Categoria[],
   maximo = 7,
+  tipo: TipoMovimiento = 'gasto',
 ): FilaCategoria[] {
   const nombre = new Map(categorias.map((c) => [c.id, c.nombre]));
-  const totales = new Map<string | null, Pesos>();
-  let totalGastos = 0;
+  const totales = new Map<string | null, { total: Pesos; cantidad: number }>();
+  let totalMes = 0;
   for (const m of movimientos) {
-    if (m.tipo !== 'gasto' || mesDeFecha(m.fecha) !== mes) continue;
-    totales.set(m.categoriaId, (totales.get(m.categoriaId) ?? 0) + m.monto);
-    totalGastos += m.monto;
+    if (m.tipo !== tipo || mesDeFecha(m.fecha) !== mes) continue;
+    const actual = totales.get(m.categoriaId) ?? { total: 0, cantidad: 0 };
+    totales.set(m.categoriaId, { total: actual.total + m.monto, cantidad: actual.cantidad + 1 });
+    totalMes += m.monto;
   }
-  if (totalGastos === 0) return [];
+  if (totalMes === 0) return [];
 
-  let filas: FilaCategoria[] = [...totales].map(([id, total]) => ({
+  let filas: FilaCategoria[] = [...totales].map(([id, { total, cantidad }]) => ({
     id,
     nombre: id === null ? 'Sin categoría' : (nombre.get(id) ?? 'Categoría eliminada'),
     total,
-    participacion: total / totalGastos,
+    cantidad,
+    participacion: total / totalMes,
   }));
   // Mayor a menor; a igual monto, orden alfabético para que sea estable.
   filas.sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, 'es'));
@@ -117,9 +122,41 @@ export function gastoPorCategoria(
     const principales = filas.slice(0, maximo - 1);
     const resto = filas.slice(maximo - 1);
     const total = resto.reduce((s, f) => s + f.total, 0);
-    filas = [...principales, { id: ID_OTRAS, nombre: 'Otras categorías', total, participacion: total / totalGastos }];
+    const cantidad = resto.reduce((s, f) => s + f.cantidad, 0);
+    filas = [...principales, { id: ID_OTRAS, nombre: 'Otras categorías', total, cantidad, participacion: total / totalMes }];
   }
   return filas;
+}
+
+// ---------- Día a día dentro de un mes ----------
+
+export interface PuntoDia {
+  fecha: string;
+  total: Pesos;
+}
+
+/** Cuántos días tiene un mes ("2026-02" → 28). */
+export function diasDelMes(mes: Mes): number {
+  const [a, m] = mes.split('-').map(Number);
+  return new Date(Date.UTC(a, m, 0)).getUTCDate();
+}
+
+/** El total de cada día del mes (gastos o ingresos), incluidos los días en cero. */
+export function totalPorDia(movimientos: Movimiento[], mes: Mes, tipo: TipoMovimiento = 'gasto'): PuntoDia[] {
+  const dias = diasDelMes(mes);
+  const puntos: PuntoDia[] = Array.from({ length: dias }, (_, i) => ({ fecha: `${mes}-${String(i + 1).padStart(2, '0')}`, total: 0 }));
+  for (const m of movimientos) {
+    if (m.tipo !== tipo || mesDeFecha(m.fecha) !== mes) continue;
+    puntos[Number(m.fecha.slice(8)) - 1].total += m.monto;
+  }
+  return puntos;
+}
+
+/** Promedio por día, contando solo los días que ya pasaron (hasta `hoy`) en el mes en curso. */
+export function promedioDiario(puntos: PuntoDia[], hoy: string): Pesos {
+  const transcurridos = puntos.filter((p) => p.fecha <= hoy);
+  if (transcurridos.length === 0) return 0;
+  return Math.round(transcurridos.reduce((s, p) => s + p.total, 0) / transcurridos.length);
 }
 
 // ---------- Serie de los últimos meses ----------

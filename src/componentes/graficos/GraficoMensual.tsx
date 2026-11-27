@@ -65,7 +65,7 @@ export function GraficoMensual({ serie, seleccionado, alElegir }: Props) {
               key={p.mes}
               class="grupo-mes"
               role="button"
-              tabIndex={0}
+              tabindex={0}
               aria-pressed={elegido}
               aria-label={descripcion}
               onClick={() => alElegir(p.mes)}

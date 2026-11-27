@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIAS_INICIALES } from './categorias';
 import {
   ID_OTRAS,
+  diasDelMes,
   gastoPorCategoria,
   maximoRedondo,
   nombreMes,
   nombreMesCorto,
+  promedioDiario,
   saldoPorDia,
   serieMensual,
   soloMes,
   sumarMeses,
+  totalPorDia,
   totalesDelMes,
   variacion,
 } from './resumen';
@@ -194,5 +197,56 @@ describe('maximoRedondo', () => {
       expect(max, String(v)).toBeGreaterThanOrEqual(v);
       expect(v / max, String(v)).toBeGreaterThanOrEqual(1 / 1.5 - 1e-9);
     }
+  });
+});
+
+describe('categorías con contador y para ingresos', () => {
+  const movs = [
+    mov('gasto', 100, '2026-11-02', 'cat-comida'),
+    mov('gasto', 50, '2026-11-09', 'cat-comida'),
+    mov('gasto', 600, '2026-11-03', 'cat-vivienda'),
+    mov('ingreso', 2_000, '2026-11-05', 'cat-clientes'),
+    mov('ingreso', 500, '2026-11-06', 'cat-clientes'),
+    mov('ingreso', 10, '2026-11-07'),
+  ];
+  it('cuenta los movimientos de cada categoría', () => {
+    const filas = gastoPorCategoria(movs, '2026-11', CATEGORIAS_INICIALES);
+    expect(filas.map((f) => [f.nombre, f.cantidad])).toEqual([['Vivienda', 1], ['Comida', 2]]);
+  });
+  it('también sirve para ingresos', () => {
+    const filas = gastoPorCategoria(movs, '2026-11', CATEGORIAS_INICIALES, 7, 'ingreso');
+    expect(filas.map((f) => [f.nombre, f.total, f.cantidad])).toEqual([['Clientes', 2500, 2], ['Sin categoría', 10, 1]]);
+    expect(filas[0].participacion).toBeCloseTo(2500 / 2510, 5);
+  });
+  it('al agrupar las pequeñas suma también sus contadores', () => {
+    const muchas = ['cat-comida', 'cat-transporte', 'cat-vivienda', 'cat-servicios', 'cat-software'].map((id, i) => mov('gasto', (i + 1) * 10, '2026-11-05', id));
+    const filas = gastoPorCategoria(muchas, '2026-11', CATEGORIAS_INICIALES, 3);
+    expect(filas).toHaveLength(3);
+    expect(filas[2]).toMatchObject({ id: ID_OTRAS, total: 10 + 20 + 30, cantidad: 3 });
+  });
+});
+
+describe('día a día dentro de un mes', () => {
+  it('diasDelMes', () => {
+    expect(diasDelMes('2026-11')).toBe(30);
+    expect(diasDelMes('2026-12')).toBe(31);
+    expect(diasDelMes('2026-02')).toBe(28);
+    expect(diasDelMes('2028-02')).toBe(29);
+  });
+  it('totalPorDia: un punto por día, con ceros, solo del tipo y del mes pedidos', () => {
+    const movs = [mov('gasto', 100, '2026-11-02'), mov('gasto', 50, '2026-11-02'), mov('gasto', 7, '2026-11-30'), mov('ingreso', 999, '2026-11-02'), mov('gasto', 1, '2026-10-31')];
+    const dias = totalPorDia(movs, '2026-11');
+    expect(dias).toHaveLength(30);
+    expect(dias[0]).toEqual({ fecha: '2026-11-01', total: 0 });
+    expect(dias[1]).toEqual({ fecha: '2026-11-02', total: 150 });
+    expect(dias[29]).toEqual({ fecha: '2026-11-30', total: 7 });
+    expect(dias.reduce((s, d) => s + d.total, 0)).toBe(157);
+    expect(totalPorDia(movs, '2026-11', 'ingreso')[1].total).toBe(999);
+  });
+  it('promedioDiario cuenta solo los días que ya pasaron', () => {
+    const dias = totalPorDia([mov('gasto', 300, '2026-11-02')], '2026-11');
+    expect(promedioDiario(dias, '2026-11-10')).toBe(30); // 300 / 10 días
+    expect(promedioDiario(dias, '2026-12-05')).toBe(10); // mes ya terminado: 300 / 30
+    expect(promedioDiario(dias, '2026-10-31')).toBe(0); // el mes aún no empieza
   });
 });

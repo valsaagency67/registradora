@@ -1,5 +1,6 @@
 /**
- * Una fila de la lista de movimientos. Al tocarla se abre y ofrece "Eliminar".
+ * Una fila de la lista de movimientos: ícono de la categoría en un recuadro,
+ * nombre, cuenta y monto. Al tocarla se abre y ofrece "Eliminar".
  */
 import { useState } from 'preact/hooks';
 import { eliminarMovimiento } from '../datos/estado';
@@ -7,6 +8,7 @@ import { formatearPesos } from '../dominio/dinero';
 import { etiquetaDia } from '../dominio/fechas';
 import type { Movimiento } from '../dominio/tipos';
 import { mostrarAviso } from '../ui/aviso';
+import { colorDeCategoria, iconoDeCategoria } from '../ui/categorias';
 
 interface Props {
   movimiento: Movimiento;
@@ -37,6 +39,9 @@ export function FilaMovimiento({ movimiento: m, nombreCuenta, nombreCategoria, h
   return (
     <li class="fila">
       <button class="fila-principal" onClick={() => setAbierta(!abierta)} aria-expanded={abierta}>
+        <span class="fila-icono" style={{ '--cat': colorDeCategoria(m.categoriaId) }} aria-hidden="true">
+          {iconoDeCategoria(m.categoriaId)}
+        </span>
         <span class="fila-texto">
           <span class="fila-titulo">{titulo}</span>
           {m.nota && <span class="fila-nota">{m.nota}</span>}

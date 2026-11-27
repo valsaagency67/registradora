@@ -1238,3 +1238,445 @@ select.campo {
   overflow-wrap: anywhere;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* ==========================================================================
+   DISEÑO MINIMALISTA
+   Menos cajas y bordes, más aire y una cifra grande y centrada. Sigue la
+   referencia que compartió la persona dueña del proyecto: fondo azul noche
+   con resplandor, pastillas, filas con emoji en un recuadro, barras
+   delgadas y una dona de colores. Estas reglas van al final a propósito:
+   reemplazan el aspecto de las reglas de arriba.
+   ========================================================================== */
+
+html {
+  background: var(--fondo);
+}
+
+body {
+  background: radial-gradient(120% 52% at 50% -6%, var(--brillo, transparent) 0%, transparent 72%), var(--fondo);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100dvh;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Paneles suaves en vez de cajas con borde */
+.tarjeta {
+  border: 0;
+  border-radius: 22px;
+  padding: 18px 20px;
+}
+
+.tarjeta.advertencia {
+  background: var(--marca-suave);
+  border: 0;
+}
+
+.etiqueta {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.encabezado h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+/* Cifra grande y centrada */
+.hero {
+  text-align: center;
+  padding: 22px 0 6px;
+}
+
+.hero-etiqueta {
+  margin: 0;
+  color: var(--texto-suave);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.hero .cifra-grande {
+  font-size: clamp(2.7rem, 13.5vw, 3.7rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-variant-numeric: normal;
+  margin: 6px 0 12px !important;
+}
+
+.hero-detalle {
+  margin: 12px 0 0 !important;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--superficie);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chip-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--marca);
+}
+
+.enlace-centro {
+  display: block;
+  margin: 6px auto 0;
+  color: var(--texto-suave);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+/* Pastillas: filtros y acciones */
+.pastillas {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.pastilla,
+.acciones-rapidas .pastilla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.pastilla.activa {
+  background: var(--marca);
+  color: var(--marca-texto);
+}
+
+.acciones-rapidas {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0 14px;
+}
+
+.acciones-rapidas .pastilla {
+  color: var(--texto);
+}
+
+/* Fichas, campos y botones, más sobrios */
+.ficha {
+  border: 0;
+  background: color-mix(in srgb, var(--texto) 8%, transparent);
+}
+
+.ficha.elegida {
+  background: var(--marca);
+  color: var(--marca-texto);
+}
+
+.campo {
+  border: 0;
+  background: color-mix(in srgb, var(--texto) 7%, transparent);
+}
+
+.boton-secundario {
+  border: 0;
+  background: var(--marca-suave);
+  color: var(--marca);
+}
+
+.boton-peligro {
+  border: 0;
+  background: color-mix(in srgb, var(--texto) 8%, transparent);
+}
+
+.icono-boton {
+  border: 0;
+  background: var(--superficie);
+}
+
+.selector {
+  background: color-mix(in srgb, var(--texto) 7%, transparent);
+}
+
+.tecla {
+  border: 0;
+  background: var(--superficie);
+  border-radius: 16px;
+}
+
+.tecla.operador {
+  background: var(--marca-suave);
+}
+
+.tecla.accion {
+  background: color-mix(in srgb, var(--texto) 7%, transparent);
+}
+
+/* Listas: separadores casi invisibles */
+.fila,
+.fila-cuenta,
+.cifras > div {
+  border-top-color: color-mix(in srgb, var(--borde) 55%, transparent);
+}
+
+.lista-simple {
+  margin-top: 2px;
+}
+
+.fila-principal {
+  gap: 14px;
+}
+
+/* Día: encabezado suelto con el total del día */
+.grupo-dia {
+  margin-bottom: 4px;
+}
+
+.dia-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 16px 6px 8px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.grupo-dia .tarjeta {
+  padding: 4px 16px;
+}
+
+.titulo-suelto {
+  margin: 22px 6px 10px;
+}
+
+h2.titulo-suelto {
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+
+/* Ícono de categoría en un recuadro de su color */
+.fila-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 1.3rem;
+  background: color-mix(in srgb, var(--cat, var(--cat-gris)) 20%, transparent);
+}
+
+/* Navegación inferior: translúcida y liviana */
+.barra {
+  background: color-mix(in srgb, var(--fondo) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid color-mix(in srgb, var(--borde) 60%, transparent);
+}
+
+.barra-item {
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.barra-item.activo {
+  font-weight: 600;
+}
+
+/* Cómo instalar: plegado, discreto */
+.instalar {
+  margin-top: 20px;
+}
+
+.instalar summary {
+  cursor: pointer;
+  list-style: none;
+  margin: 0;
+}
+
+.instalar summary::-webkit-details-marker {
+  display: none;
+}
+
+.instalar[open] summary {
+  margin-bottom: 8px;
+}
+
+/* ---------- Gráficas: barras diarias, dona y filas de categoría ---------- */
+
+.barra-dia {
+  fill: var(--texto);
+  opacity: 0.88;
+}
+
+.barra-dia.activa {
+  fill: var(--marca);
+  opacity: 1;
+}
+
+.graf-promedio {
+  stroke: var(--texto-suave);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+
+.dona {
+  display: block;
+  width: min(100%, 240px);
+  margin: 4px auto 14px;
+}
+
+.dona-pista {
+  stroke: color-mix(in srgb, var(--texto) 7%, transparent);
+}
+
+.dona-trozo {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.15s;
+}
+
+.dona-trozo.atenuado {
+  opacity: 0.28;
+}
+
+.dona-trozo:focus-visible {
+  stroke-linecap: round;
+  filter: brightness(1.15);
+}
+
+.dona-titulo {
+  fill: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.dona-valor {
+  fill: var(--texto);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.filas-cat {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.fila-cat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 8px;
+  margin: 2px 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  text-align: left;
+}
+
+.fila-cat.activa {
+  background: var(--marca-suave);
+}
+
+.fila-cat-nombre {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.fila-cat-nombre .chip-mini {
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+/* Monto arriba y porcentaje debajo: así el nombre tiene espacio para respirar */
+.fila-cat-derecha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.fila-cat-monto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-mini {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--texto) 10%, transparent);
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+.chip-pct {
+  min-width: 3.2em;
+}
+
+/* El texto de la fila ocupa el espacio que sobra, pegado al ícono */
+.fila-principal {
+  justify-content: flex-start;
+}
+
+.fila-principal .fila-texto {
+  flex: 1;
+}
+
+/* Una sola fila que se desliza de lado: no empuja el teclado fuera de la pantalla */
+.fichas-fila {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-inline: -16px;
+  padding: 0 16px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fichas-fila::-webkit-scrollbar {
+  display: none;
+}
+
+.fichas-fila .ficha {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pantalla-monto {
+  min-height: 96px;
+}

@@ -28,6 +28,7 @@ describe('legibilidad de cada paleta (mínimo 4,5:1, el estándar WCAG AA)', () 
 describe('paletaPorId', () => {
   it('devuelve la pedida o la de por defecto', () => {
     expect(paletaPorId('azul').id).toBe('azul');
+    expect(paletaPorId('noche').id).toBe('noche');
     expect(paletaPorId('no-existe').id).toBe(PALETA_POR_DEFECTO);
     expect(esPaletaId('burdeos')).toBe(true);
     expect(esPaletaId('rosa')).toBe(false);

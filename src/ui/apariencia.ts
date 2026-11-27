@@ -20,6 +20,7 @@ const VARIABLES: Record<keyof Colores, string> = {
   marcaTexto: '--marca-texto',
   marcaSuave: '--marca-suave',
   ingreso: '--ingreso',
+  brillo: '--brillo',
 };
 
 /**
@@ -33,6 +34,17 @@ export const COLORES_SERIES = {
   oscuro: { ingresos: '#338ced', gastos: '#e76624' },
 } as const;
 
+/**
+ * Colores de las categorías (dona y listas): los 8 matices validados de la guía
+ * de visualización, en el mismo orden, más un gris para "las demás". Cada
+ * categoría usa SIEMPRE el mismo (ver ui/categorias.ts).
+ */
+export const COLORES_CATEGORIA = {
+  claro: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+  oscuro: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+} as const;
+const GRIS_CATEGORIA = { claro: '#9aa3b2', oscuro: '#6b7488' } as const;
+
 /** Aplica el tema y la paleta guardados. Llamar tras cualquier cambio. */
 export function aplicarApariencia(): void {
   const modo = modoEfectivo(leerTema());
@@ -44,6 +56,8 @@ export function aplicarApariencia(): void {
   }
   raiz.style.setProperty('--serie-ingresos', COLORES_SERIES[modo].ingresos);
   raiz.style.setProperty('--serie-gastos', COLORES_SERIES[modo].gastos);
+  COLORES_CATEGORIA[modo].forEach((c, i) => raiz.style.setProperty(`--cat-${i + 1}`, c));
+  raiz.style.setProperty('--cat-gris', GRIS_CATEGORIA[modo]);
   raiz.style.colorScheme = modo;
 
   // Color de la barra del sistema (arriba, junto a la hora).
