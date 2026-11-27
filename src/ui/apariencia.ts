@@ -22,6 +22,17 @@ const VARIABLES: Record<keyof Colores, string> = {
   ingreso: '--ingreso',
 };
 
+/**
+ * Colores de las gráficas: ingresos (azul) y gastos (naranja). Son los mismos
+ * en todas las paletas para que "azul = ingresos" signifique siempre lo mismo.
+ * Se validaron para que se distingan también con daltonismo y tengan buen
+ * contraste en fondo claro y oscuro (ver tests de paletas).
+ */
+export const COLORES_SERIES = {
+  claro: { ingresos: '#257de0', gastos: '#f47230' },
+  oscuro: { ingresos: '#338ced', gastos: '#e76624' },
+} as const;
+
 /** Aplica el tema y la paleta guardados. Llamar tras cualquier cambio. */
 export function aplicarApariencia(): void {
   const modo = modoEfectivo(leerTema());
@@ -31,6 +42,8 @@ export function aplicarApariencia(): void {
   for (const [clave, variable] of Object.entries(VARIABLES)) {
     raiz.style.setProperty(variable, colores[clave as keyof Colores]);
   }
+  raiz.style.setProperty('--serie-ingresos', COLORES_SERIES[modo].ingresos);
+  raiz.style.setProperty('--serie-gastos', COLORES_SERIES[modo].gastos);
   raiz.style.colorScheme = modo;
 
   // Color de la barra del sistema (arriba, junto a la hora).

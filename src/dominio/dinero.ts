@@ -40,3 +40,19 @@ export function formatearPesos(valor: Pesos): string {
   // para que el texto sea predecible en pruebas y al copiar/pegar.
   return formato.format(valor).replace(/\s/g, ' ');
 }
+
+/**
+ * Monto corto para ejes y etiquetas de gráficas:
+ * 850 → "$ 850", 350000 → "$ 350 mil", 1200000 → "$ 1,2 M".
+ */
+export function formatearCompacto(valor: Pesos): string {
+  const signo = valor < 0 ? '-' : '';
+  const abs = Math.abs(valor);
+  const uno = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+  if (abs < 1_000) return `${signo}$ ${abs}`;
+  const miles = Math.round((abs / 1_000) * 10) / 10;
+  if (miles < 1_000) return `${signo}$ ${uno(miles)} mil`;
+  const millones = abs / 1_000_000;
+  return `${signo}$ ${millones < 1_000 ? uno(millones) : Math.round(millones).toLocaleString('es-CO')} M`;
+}

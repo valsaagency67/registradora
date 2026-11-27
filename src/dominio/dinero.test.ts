@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aPesos, esPesosValido, formatearPesos } from './dinero';
+import { aPesos, esPesosValido, formatearCompacto, formatearPesos } from './dinero';
 
 describe('formatearPesos', () => {
   it('usa punto para miles y no muestra decimales', () => {
@@ -34,5 +34,26 @@ describe('esPesosValido', () => {
     expect(esPesosValido(100)).toBe(true);
     expect(esPesosValido(100.5)).toBe(false);
     expect(esPesosValido('100')).toBe(false);
+  });
+});
+
+describe('formatearCompacto', () => {
+  it('cientos, miles y millones', () => {
+    expect(formatearCompacto(0)).toBe('$ 0');
+    expect(formatearCompacto(850)).toBe('$ 850');
+    expect(formatearCompacto(1_000)).toBe('$ 1 mil');
+    expect(formatearCompacto(1_500)).toBe('$ 1,5 mil');
+    expect(formatearCompacto(350_000)).toBe('$ 350 mil');
+    expect(formatearCompacto(1_200_000)).toBe('$ 1,2 M');
+    expect(formatearCompacto(12_000_000)).toBe('$ 12 M');
+    expect(formatearCompacto(2_000_000)).toBe('$ 2 M');
+  });
+  it('negativos', () => {
+    expect(formatearCompacto(-350_000)).toBe('-$ 350 mil');
+    expect(formatearCompacto(-1_200_000)).toBe('-$ 1,2 M');
+  });
+  it('en el borde entre miles y millones no queda "1000 mil"', () => {
+    expect(formatearCompacto(999_999)).toBe('$ 1 M');
+    expect(formatearCompacto(999_400)).toBe('$ 999,4 mil');
   });
 });

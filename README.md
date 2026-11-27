@@ -21,7 +21,8 @@ para el atajo **Agregar gasto**.
 
 | Parte | Qué es | Dónde |
 |---|---|---|
-| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas, respaldo, CSV), con pruebas | `src/dominio/` |
+| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas, respaldo, CSV, resumen), con pruebas | `src/dominio/` |
+| Gráficas | SVG hecho a mano (sin librerías), con vista de tabla y modo privado | `src/componentes/graficos/` |
 | Datos en tu celular | IndexedDB, con acciones validadas | `src/datos/` |
 | Pantallas | Preact (versión liviana de React) | `src/pantallas/`, `src/componentes/`, `src/app.tsx` |
 | Colores y teclado | Paletas (Burdeos, Verde, Azul, Naranja, Grafito) y teclado con calculadora | `src/ui/` |
@@ -54,8 +55,12 @@ npm run build   # versión final en dist/
   - **Importar:** Ajustes → Importar un respaldo. Se valida el archivo completo antes de tocar tus datos.
     Si tienes datos, pide confirmación y puedes deshacer la importación.
   - **CSV:** separador `;` y UTF-8 con BOM, para abrir directo en Excel en español o importar en Sheets.
+- [x] Etapa 4 (adelantada): Resumen y gráficas
+  - Ahorro del mes, ingresos y gastos, y comparación con el mes anterior.
+  - Gráficas: ingresos vs. gastos (6 meses), gasto por categoría y saldo total (30 días). Cada una tiene su vista de tabla.
+  - Colores de las series validados para daltonismo y contraste en claro y oscuro.
 - [ ] Etapa 2B: captura rápida (texto libre, jerga colombiana, categoría automática)
 - [ ] Etapa 3: transferencias y tarjeta de crédito
-- [ ] Etapas 4–10: resumen, programados, créditos, clientes, proyección, metas, Excel
+- [ ] Etapas 5–10: programados, créditos, clientes, proyección a 6 meses, metas, Excel
 
 Más detalle y decisiones en [ROADMAP.md](ROADMAP.md).

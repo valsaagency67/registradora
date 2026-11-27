@@ -673,3 +673,312 @@ html[data-privado] .fila-monto {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* ---------- Resumen y gráficas ---------- */
+
+:root {
+  /* Respaldo; los valores reales los pone apariencia.ts (azul = ingresos, naranja = gastos) */
+  --serie-ingresos: #257de0;
+  --serie-gastos: #f47230;
+}
+
+.icono {
+  display: block;
+  margin: 0 auto 2px;
+}
+
+.selector-mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.selector-mes-nombre {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.icono-boton:disabled {
+  opacity: 0.35;
+}
+
+.cifras {
+  margin: 14px 0 0;
+}
+
+.cifras > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.cifras dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.cifras dd {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.leyenda-clave {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.grafica {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.grafica figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.grafica figcaption .etiqueta,
+.grafica figcaption .nota {
+  margin: 0;
+}
+
+.grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Líneas de guía: finas, sólidas y apenas visibles */
+.graf-rejilla {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.graf-guia {
+  stroke: var(--texto-suave);
+  stroke-width: 1;
+}
+
+.graf-texto {
+  fill: var(--texto-suave);
+  font-size: 11px;
+  font-family: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.graf-texto-fuerte {
+  fill: var(--texto);
+  font-weight: 700;
+}
+
+.graf-seleccion {
+  fill: var(--marca-suave);
+}
+
+.barra-ingresos {
+  fill: var(--serie-ingresos);
+}
+
+.barra-gastos {
+  fill: var(--serie-gastos);
+}
+
+.grupo-mes {
+  cursor: pointer;
+  outline: none;
+}
+
+.graf-toque {
+  fill: transparent;
+}
+
+.grupo-mes:focus-visible .graf-toque {
+  stroke: var(--marca);
+  stroke-width: 2;
+  rx: 8;
+}
+
+.saldo-linea {
+  fill: none;
+  stroke: var(--marca);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.saldo-area {
+  fill: var(--marca);
+  opacity: 0.1;
+}
+
+/* El punto lleva un anillo de 2 px del color de la tarjeta */
+.saldo-punto {
+  fill: var(--marca);
+  stroke: var(--superficie);
+  stroke-width: 2;
+}
+
+.graf-superposicion {
+  fill: transparent;
+  touch-action: pan-y; /* deja desplazar la pantalla hacia arriba/abajo; el dedo de lado recorre la gráfica */
+  outline: none;
+  cursor: crosshair;
+}
+
+.graf-superposicion:focus-visible {
+  stroke: var(--marca);
+  stroke-width: 2;
+}
+
+.lectura {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 4px;
+}
+
+.lectura-valor {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.lectura-fecha {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.leyenda {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.leyenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+/* Gasto por categoría: barras horizontales delgadas, un solo color */
+.barras-cat {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+
+.barras-cat li {
+  padding: 8px 0;
+}
+
+.barras-cat-cabeza {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.barras-cat-nombre {
+  font-weight: 600;
+  min-width: 0;
+}
+
+/* El monto y el porcentaje nunca se parten; si falta espacio, se parte el nombre */
+.barras-cat-cabeza > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.barras-cat-monto {
+  font-weight: 600;
+}
+
+.barras-cat-pct {
+  display: inline-block;
+  min-width: 3.4em;
+  text-align: right;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.barras-cat-pista {
+  height: 10px;
+  border-radius: 0 5px 5px 0;
+}
+
+/* La barra sale de una línea común a la izquierda (base recta), con la punta redondeada */
+.barras-cat-relleno {
+  height: 100%;
+  background: var(--serie-gastos);
+  border-radius: 0 5px 5px 0;
+}
+
+/* Vista de tabla */
+.tabla-datos {
+  margin-top: 12px;
+  border-top: 1px solid var(--borde);
+  padding-top: 4px;
+}
+
+.tabla-datos summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--marca);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabla-scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+
+.tabla-datos table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla-datos th,
+.tabla-datos td {
+  padding: 8px 6px;
+  text-align: right;
+  border-top: 1px solid var(--borde);
+  white-space: nowrap;
+}
+
+.tabla-datos th[scope='row'],
+.tabla-datos thead th:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.tabla-datos thead th {
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+html[data-privado] .oculta-svg {
+  filter: blur(5px);
+}

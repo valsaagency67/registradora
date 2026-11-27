@@ -9,14 +9,18 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 - **Etapa 2** — Respaldo JSON (importar/exportar, con deshacer), CSV para Excel/Sheets,
   recordatorio de respaldo, modo privado (ocultar montos).
 
+- **Etapa 4 (adelantada a pedido)** — Resumen y gráficas: ahorro del mes, ingresos vs. gastos,
+  gasto por categoría y saldo total por día.
+
 ## Siguiente
 
 - **Etapa 2B — Captura rápida** (lo que más se pidió):
   - Un campo para escribir o dictar con el micrófono del teclado: `uber 18k`, `almuerzo 15 mil y bus 3 mil`.
   - Categoría automática por palabras clave, que aprende de las correcciones.
   - Gastos frecuentes en 2 toques.
-- **Etapas 3 a 10** (según el plan inicial): transferencias y tarjeta, resumen mensual,
-  programados y recurrentes, crédito a cuotas, clientes, proyección, metas, Excel (.xlsx).
+- **Etapas 3, 5 a 10** (según el plan inicial): transferencias y tarjeta, programados y recurrentes,
+  crédito a cuotas, clientes, proyección a 6 meses, metas, Excel (.xlsx).
+  - El resumen se completa con la proyección cuando existan los programados.
 
 ## Decisiones tomadas
 
@@ -28,6 +32,14 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
   Nada de servidores, y nunca se pide usuario ni clave del banco.
 - Dinero siempre en pesos enteros.
 - Orden acordado: respaldo → captura rápida → resto.
+
+## Conectar con los bancos
+
+- **No se hace una conexión directa.** Conectar con un banco pide un servidor (las llaves secretas no
+  pueden vivir en una app del celular), costos y acuerdos, y la mayoría de los intermediarios funciona
+  guardando la clave del banco del usuario, lo que va contra la regla del proyecto.
+- **Camino acordado:** importar extractos (CSV/PDF) que el usuario descarga de su banco, y registro
+  rápido. Se adelantaría si se pide, a partir de un extracto real de cada banco.
 
 ## Pendiente de probar (en iPhone real)
 
