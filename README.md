@@ -55,8 +55,13 @@ npm run build   # versión final en dist/
   - **Importar:** Ajustes → Importar un respaldo. Se valida el archivo completo antes de tocar tus datos.
     Si tienes datos, pide confirmación y puedes deshacer la importación.
   - **CSV:** separador `;` y UTF-8 con BOM, para abrir directo en Excel en español o importar en Sheets.
+- [x] **Atajos del iPhone** (toque atrás, Botón de Acción, Wallet): el iPhone guarda un archivito por registro y la app los carga todos juntos
+  - Frases dictadas: **Decir o escribir → Cargar frases guardadas** (con la fecha, sin duplicar).
+  - Atajo con preguntas en pantalla: el archivo trae la categoría elegida y la app la respeta.
+  - Guía paso a paso dentro de la app (**Atajos del iPhone**). No abre la app directo: una app instalada desde la web no recibe datos de otras apps.
 - [x] **Rediseño minimalista** (a partir de una referencia de la persona dueña del proyecto)
-  - Paleta **Noche** por defecto (azul noche con resplandor, y su versión clara); las demás siguen en Ajustes → Color.
+  - Paleta **Burdeos** por defecto (con resplandor); **Noche** (azul) y las demás siguen en Ajustes → Color.
+  - Las barras de cada día van en Inicio, justo debajo de la cifra.
   - Cifra enorme y centrada, pastillas, filas con emoji en un recuadro de color, paneles suaves sin bordes.
   - Resumen: Gastos/Ingresos, barras diarias con promedio, dona por categoría con su lista, y las tendencias al final.
   - Cada categoría tiene siempre el mismo emoji y color (los 8 matices validados; las demás, en gris).

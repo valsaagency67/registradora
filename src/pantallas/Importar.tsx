@@ -342,9 +342,9 @@ export function Importar() {
         </section>
 
         <section class="tarjeta">
-          <p class="etiqueta">Automático con Apple Wallet</p>
-          <p class="nota">Cada pago con tu iPhone se anota solo, y luego los importas todos juntos.</p>
-          <button class="boton-secundario" onClick={() => irA('wallet')}>
+          <p class="etiqueta">Automático con Atajos del iPhone</p>
+          <p class="nota">Toque atrás, Botón de Acción y pagos con Apple Wallet: el iPhone anota y tú cargas todo junto.</p>
+          <button class="boton-secundario" onClick={() => irA('atajos')}>
             Ver cómo activarlo
           </button>
         </section>

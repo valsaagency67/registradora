@@ -10,7 +10,8 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
   recordatorio de respaldo, modo privado (ocultar montos).
 
 - **Importar del banco (adelantada a pedido)** — CSV y texto pegado, con revisión, duplicados y deshacer.
-- **Rediseño minimalista** — paleta Noche, cifra grande, dona y barras diarias, filas con emoji.
+- **Rediseño minimalista** — cifra grande, barras diarias en Inicio, dona y filas con emoji; Burdeos por defecto, Noche como opción.
+- **Atajos del iPhone** — frases por voz (toque atrás / Botón de Acción), preguntas en pantalla con categoría, Wallet.
 - **Captura rápida por voz y texto** — frases habladas, jerga colombiana, "borra el último", frecuentes.
 - **Extractos pegados y Wallet** — extracto de Nu (formato real), verificación de cuadre, varios archivos del Atajo de Wallet.
 - **Etapa 4 (adelantada a pedido)** — Resumen y gráficas: ahorro del mes, ingresos vs. gastos,
@@ -28,8 +29,8 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 
 - **Selector de período** (semanal, trimestral, año hasta la fecha, últimos 6 meses) como una hoja que sube desde abajo.
 - **Botón + flotante** sobre las listas.
-- **Registro desde la pantalla de bloqueo / Botón de Acción** con un Atajo que pide monto, categoría y descripción, y guarda
-  un archivo para importar (mismo camino que el Atajo de Wallet).
+- **Abrir la app directo desde un Atajo**: en iPhone un Atajo no puede abrir la app instalada desde la web (abre Safari, con datos
+  aparte). Por eso los Atajos guardan archivos. Se revisaría si Apple lo permite en una versión futura de iOS.
 
 ## Decisiones tomadas
 

@@ -1680,3 +1680,28 @@ h2.titulo-suelto {
 .pantalla-monto {
   min-height: 96px;
 }
+
+/* Recetas de Atajos: plegables */
+.receta summary {
+  cursor: pointer;
+  margin: 0;
+  font-size: 1rem;
+  color: var(--texto);
+}
+
+.receta[open] summary {
+  margin-bottom: 8px;
+}
+
+.receta .boton-secundario {
+  margin-top: 12px;
+}
+
+/* Gráfica de barras suelta (sin panel), directo sobre el fondo */
+.grafica-suelta {
+  margin: 2px 0 14px;
+}
+
+.grafica-suelta .lectura {
+  margin-bottom: 0;
+}

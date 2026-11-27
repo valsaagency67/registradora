@@ -341,3 +341,22 @@ describe('más formas de decirlo', () => {
     expect(dicho('  GASTÉ   30   MIL   EN   ALMUERZO  ')[0]).toMatchObject({ monto: 30000, tipo: 'gasto' });
   });
 });
+
+describe('frases guardadas por un Atajo (con la fecha al inicio)', () => {
+  it('la fecha ISO al comienzo fija el día y no queda en la nota', () => {
+    const r = dicho('2026-11-24 gasté 30 mil en almuerzo con Nequi');
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ fecha: '2026-11-24', monto: 30000, nota: 'Almuerzo', cuentaId: 'nequi', tipo: 'gasto' });
+  });
+  it('varias frases, cada una con su fecha', () => {
+    const r = dicho('2026-11-20 gasté 10 mil en tinto\n2026-11-22 me llegaron 2 palos de un cliente');
+    expect(r.map((m) => [m.fecha, m.tipo, m.monto])).toEqual([['2026-11-20', 'gasto', 10000], ['2026-11-22', 'ingreso', 2000000]]);
+  });
+  it('una fecha ISO en el futuro o inválida se ignora (queda hoy)', () => {
+    expect(dicho('2030-01-01 gasté 5 mil')[0].fecha).toBe('2026-11-27');
+    expect(dicho('2026-02-30 gasté 5 mil')[0].fecha).toBe('2026-11-27');
+  });
+  it('el año de la fecha ISO no se confunde con un monto', () => {
+    expect(dicho('2026-11-24 gasté 5 mil')).toHaveLength(1);
+  });
+});

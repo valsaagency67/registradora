@@ -146,6 +146,8 @@ export interface Mapeo {
   /** O dos columnas separadas, débito (sale) y crédito (entra). */
   debito: number | null;
   credito: number | null;
+  /** Columna con el nombre de la categoría (la manda, por ejemplo, un Atajo del iPhone). */
+  categoria?: number | null;
 }
 
 const normalizarEncabezado = (s: string) => quitarTildes(s.toLowerCase()).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -164,12 +166,14 @@ export function detectarColumnas(encabezados: string[]): Mapeo {
   // Si no hay columna de valor pero sí UNA de gastos (o de ingresos), se usa sola:
   // así llegan los archivos del Atajo de Wallet ("Fecha;Gasto;Comercio").
   const unaSola = !dosColumnas && valor === null;
+  const categoria = buscar(/\b(categoria|category|rubro)\b/);
   return {
     fecha: buscar(/\b(fecha|date|dia)\b/, /\b(valor|vencimiento|corte)\b/) ?? buscar(/\b(fecha|date)\b/),
     descripcion: buscar(/\b(descripcion|detalle|concepto|comercio|establecimiento|referencia|movimiento|description|memo|glosa|transaccion)\b/),
     valor,
     debito: dosColumnas || unaSola ? debito : null,
     credito: dosColumnas || unaSola ? credito : null,
+    ...(categoria !== null ? { categoria } : {}),
   };
 }
 
@@ -221,6 +225,8 @@ export interface FilaCruda {
   exacto?: number;
   /** Algo que conviene saber de este movimiento (por ejemplo, "Pago de tarjeta"). */
   aviso?: string;
+  /** El nombre de la categoría que traía el archivo (si traía una). */
+  categoriaNombre?: string;
 }
 
 export interface Omitida {
@@ -287,7 +293,8 @@ export function filasDesdeTabla(tabla: string[][], opciones: OpcionesTabla): { f
     }
 
     const descripcion = mapeo.descripcion !== null ? limpiarTexto(fila[mapeo.descripcion] ?? '') : '';
-    filas.push({ fecha, descripcion: descripcion || '(sin descripción)', monto, tipo });
+    const categoriaNombre = mapeo.categoria != null ? limpiarTexto(fila[mapeo.categoria] ?? '') : '';
+    filas.push({ fecha, descripcion: descripcion || '(sin descripción)', monto, tipo, ...(categoriaNombre ? { categoriaNombre } : {}) });
   }
   return { filas, omitidas };
 }
@@ -554,6 +561,14 @@ export function sugerirCategoria(
   return null;
 }
 
+/** Busca una categoría por su nombre (sin importar mayúsculas ni tildes), solo entre las que sirven para ese tipo. */
+export function categoriaPorNombre(nombre: string, tipo: TipoMovimiento, categorias: Categoria[]): string | null {
+  const buscado = normalizarDescripcion(nombre);
+  if (buscado === '') return null;
+  const validas = categorias.filter((c) => c.tipo === tipo || c.tipo === 'ambos');
+  return validas.find((c) => normalizarDescripcion(c.nombre) === buscado)?.id ?? null;
+}
+
 /** Cuánto cambia el saldo si se importan estas filas (ingresos suman, gastos restan). */
 export function efectoNeto(filas: { tipo: TipoMovimiento; monto: Pesos }[]): Pesos {
   return filas.reduce((s, f) => s + (f.tipo === 'ingreso' ? f.monto : -f.monto), 0);
@@ -587,7 +602,8 @@ export function prepararFilas(
     return {
       ...c,
       idExterno,
-      categoriaId: sugerirCategoria(c.descripcion, c.tipo, categorias, existentes),
+      // Si el archivo trae la categoría, manda esa; si no, se sugiere por palabras.
+      categoriaId: (c.categoriaNombre ? categoriaPorNombre(c.categoriaNombre, c.tipo, categorias) : null) ?? sugerirCategoria(c.descripcion, c.tipo, categorias, existentes),
       duplicado,
       incluir: duplicado === null,
     };

@@ -30,7 +30,7 @@ export interface Paleta {
   oscuro: Colores;
 }
 
-export const PALETA_POR_DEFECTO: PaletaId = 'noche';
+export const PALETA_POR_DEFECTO: PaletaId = 'burdeos';
 
 export const PALETAS: Paleta[] = [
   {
@@ -56,7 +56,7 @@ export const PALETAS: Paleta[] = [
     oscuro: {
       fondo: '#140C0F', superficie: '#1F1418', texto: '#F4EBEE', textoSuave: '#B9A6AC', borde: '#36252B',
       marca: '#E8879F', marcaTexto: '#2A0A14', marcaSuave: '#3A1C26', ingreso: '#5CCB93',
-      brillo: '#2C1320',
+      brillo: '#46182E',
     },
   },
   {

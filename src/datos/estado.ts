@@ -147,6 +147,8 @@ export interface DatosMovimiento {
   categoriaId: string | null;
   nota: string;
   fecha: string;
+  /** Si viene de un archivo (p. ej. frases de un Atajo), su identificador estable. */
+  idExterno?: string;
 }
 
 export async function agregarMovimiento(datos: DatosMovimiento): Promise<Movimiento> {
@@ -171,7 +173,8 @@ function armarMovimiento(datos: DatosMovimiento, creadoEn: number, etiqueta = ''
     nota: datos.nota.trim().slice(0, 200),
     fecha: datos.fecha,
     creadoEn,
-    origen: 'manual',
+    origen: datos.idExterno ? 'importado' : 'manual',
+    ...(datos.idExterno ? { idExterno: datos.idExterno } : {}),
   };
 }
 

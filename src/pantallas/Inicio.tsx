@@ -3,13 +3,14 @@
  * tus últimos movimientos por día.
  */
 import { useState } from 'preact/hooks';
+import { GraficoDiario } from '../componentes/graficos/GraficoDiario';
 import { ListaPorDia } from '../componentes/ListaPorDia';
 import { RecordatorioRespaldo } from '../componentes/RecordatorioRespaldo';
 import { useEstado } from '../datos/usarEstado';
 import { formatearPesos } from '../dominio/dinero';
 import { hoyISO } from '../dominio/fechas';
 import { ordenarMovimientos } from '../dominio/movimientos';
-import { mesDeFecha, soloMes, sumarMeses, totalesDelMes, variacion } from '../dominio/resumen';
+import { mesDeFecha, nombreMes, promedioDiario, soloMes, sumarMeses, totalPorDia, totalesDelMes, variacion } from '../dominio/resumen';
 import { saldosPorCuenta } from '../dominio/saldos';
 import { guardarModoPrivado, leerModoPrivado } from '../ui/preferencias';
 import { irA } from '../ui/ruta';
@@ -30,6 +31,7 @@ export function Inicio() {
   const esteMes = totalesDelMes(movimientos, mes);
   const mesAnterior = sumarMeses(mes, -1);
   const cambio = variacion(esteMes.gastos, totalesDelMes(movimientos, mesAnterior).gastos);
+  const diasDelMes = totalPorDia(movimientos, mes, 'gasto');
 
   return (
     <>
@@ -60,6 +62,13 @@ export function Inicio() {
           </button>
         )}
       </header>
+
+      {/* Las barras de cada día, lo primero que se ve después de la cifra */}
+      {cuentas.length > 0 && esteMes.gastos > 0 && (
+        <section class="grafica-suelta" aria-label={`Gastos de ${nombreMes(mes)}, día a día`}>
+          <GraficoDiario puntos={diasDelMes} promedio={promedioDiario(diasDelMes, hoy)} hoy={hoy} />
+        </section>
+      )}
 
       {!guardadoSeguro && (
         <section class="tarjeta advertencia" role="alert">

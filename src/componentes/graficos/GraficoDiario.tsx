@@ -17,7 +17,7 @@ interface Props {
 const W = 340;
 const H = 168;
 const IZQ = 8;
-const DER = 46; // espacio para los números del eje, a la derecha
+const DER = 56; // espacio para los números del eje, a la derecha
 const ARRIBA = 14;
 const ABAJO = 22;
 

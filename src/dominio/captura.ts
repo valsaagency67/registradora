@@ -292,7 +292,10 @@ function buscarFechas(p: Palabra[], hoy: string): FechaDicha[] {
     const sig = p[i + 1]?.t;
     const sig2 = p[i + 2]?.t;
 
-    if (t === 'hoy') res.push({ inicio: i, fin: i + 1, fecha: hoy });
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) {
+      // Fecha escrita por un Atajo del iPhone: "2026-11-27 gasté 30 mil en almuerzo".
+      if (esFechaISO(t) && t <= hoy) res.push({ inicio: i, fin: i + 1, fecha: t });
+    } else if (t === 'hoy') res.push({ inicio: i, fin: i + 1, fecha: hoy });
     else if (t === 'ayer') res.push({ inicio: i, fin: i + 1, fecha: sumarDias(hoy, -1) });
     else if (t === 'anteayer' || t === 'antier') res.push({ inicio: i, fin: i + 1, fecha: sumarDias(hoy, -2) });
     else if (t === 'antes' && sig === 'de' && sig2 === 'ayer') res.push({ inicio: i, fin: i + 3, fecha: sumarDias(hoy, -2) });

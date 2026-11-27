@@ -12,7 +12,7 @@ import { Importar } from './pantallas/Importar';
 import { Inicio } from './pantallas/Inicio';
 import { Movimientos } from './pantallas/Movimientos';
 import { Rapido } from './pantallas/Rapido';
-import { Wallet } from './pantallas/Wallet';
+import { Atajos } from './pantallas/Atajos';
 import { Resumen } from './pantallas/Resumen';
 import { irA, useRuta, type Ruta } from './ui/ruta';
 import { registrarModoSinInternet } from './ui/sistema';
@@ -20,7 +20,7 @@ import { registrarModoSinInternet } from './ui/sistema';
 export function App() {
   const ruta = useRuta();
   // En Agregar, Importar y Captura rápida el botón principal va abajo; la barra de navegación lo taparía.
-  const sinBarra = ruta === 'agregar' || ruta === 'importar' || ruta === 'rapido' || ruta === 'wallet';
+  const sinBarra = ruta === 'agregar' || ruta === 'importar' || ruta === 'rapido' || ruta === 'atajos';
   const [aplicarActualizacion, setAplicarActualizacion] = useState<(() => void) | null>(null);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function App() {
         {ruta === 'cuentas' && <Cuentas />}
         {ruta === 'importar' && <Importar />}
         {ruta === 'rapido' && <Rapido />}
-        {ruta === 'wallet' && <Wallet />}
+        {ruta === 'atajos' && <Atajos />}
         {ruta === 'ajustes' && <Ajustes />}
       </main>
 

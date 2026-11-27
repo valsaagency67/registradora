@@ -392,7 +392,7 @@ describe('efectoNeto y totalesSeleccion', () => {
 // Extractos pegados (formato real de Nu Colombia, con datos inventados)
 // ============================================================
 import { EXTRACTO_NU } from './muestras/extractoNu';
-import { leerMontoExacto, unirTablas } from './importar';
+import { categoriaPorNombre, leerMontoExacto, unirTablas } from './importar';
 
 describe('extracto de Nu pegado como texto', () => {
   const { filas, verificacion, omitidos } = filasDesdeTexto(EXTRACTO_NU, HOY);
@@ -517,5 +517,35 @@ describe('columna única de gastos (Atajo de Wallet) y varios archivos', () => {
     const a = leerCSV('Fecha;Gasto\n2026-11-27;5.000');
     expect(unirTablas([[], a, []])).toEqual(a);
     expect(unirTablas([])).toEqual([]);
+  });
+});
+
+describe('columna de categoría (Atajo con preguntas en pantalla)', () => {
+  const tabla = leerCSV('Fecha;Gasto;Comercio;Categoria\n2026-11-27;18.000;Algo raro;Comida\n2026-11-26;5.000;TERPEL;software y HERRAMIENTAS\n2026-11-25;3.000;Otra;Inventada');
+
+  it('se detecta la columna "Categoria" junto a las demás', () => {
+    expect(detectarColumnas(tabla[0])).toEqual({ fecha: 0, descripcion: 2, valor: null, debito: 1, credito: null, categoria: 3 });
+  });
+  it('sin esa columna el resultado no cambia (no aparece la propiedad)', () => {
+    expect(detectarColumnas(['Fecha', 'Gasto', 'Comercio'])).not.toHaveProperty('categoria');
+  });
+  it('cada fila trae el nombre de su categoría', () => {
+    const m = detectarColumnas(tabla[0]);
+    const { filas } = filasDesdeTabla(tabla, { mapeo: m, positivosSonGastos: false, hoy: HOY, desdeFila: 1 });
+    expect(filas.map((f) => f.categoriaNombre)).toEqual(['Comida', 'software y HERRAMIENTAS', 'Inventada']);
+  });
+  it('la categoría del archivo manda sobre la sugerencia por palabras', () => {
+    const m = detectarColumnas(tabla[0]);
+    const { filas } = filasDesdeTabla(tabla, { mapeo: m, positivosSonGastos: false, hoy: HOY, desdeFila: 1 });
+    const r = prepararFilas(filas, 'nu', [], CATEGORIAS_INICIALES);
+    expect(r[0].categoriaId).toBe('cat-comida'); // "Algo raro" no daría nada por palabras
+    expect(r[1].categoriaId).toBe('cat-software'); // TERPEL daría Transporte, pero el archivo dice Software
+    expect(r[2].categoriaId).toBeNull(); // una categoría que no existe: no se inventa
+  });
+  it('categoriaPorNombre respeta el tipo y no confunde mayúsculas ni tildes', () => {
+    expect(categoriaPorNombre('  CLIENTES ', 'ingreso', CATEGORIAS_INICIALES)).toBe('cat-clientes');
+    expect(categoriaPorNombre('Clientes', 'gasto', CATEGORIAS_INICIALES)).toBeNull();
+    expect(categoriaPorNombre('Otros', 'gasto', CATEGORIAS_INICIALES)).toBe('cat-otros');
+    expect(categoriaPorNombre('', 'gasto', CATEGORIAS_INICIALES)).toBeNull();
   });
 });

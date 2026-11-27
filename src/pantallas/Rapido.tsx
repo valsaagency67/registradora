@@ -7,7 +7,7 @@
  * La app entiende la frase (ver dominio/captura.ts) y te muestra tarjetas con
  * lo que entendió, editables. Nada se guarda hasta que tocas "Guardar".
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { agregarMovimientosLote, eliminarMovimiento, eliminarMovimientos } from '../datos/estado';
 import { useEstado } from '../datos/usarEstado';
 import { evaluar } from '../dominio/calculadora';
@@ -15,7 +15,8 @@ import { interpretar, type MovimientoDicho } from '../dominio/captura';
 import { categoriasPara } from '../dominio/categorias';
 import { formatearPesos } from '../dominio/dinero';
 import { hoyISO, sumarDias } from '../dominio/fechas';
-import { sugerirCategoria } from '../dominio/importar';
+import { huella, sugerirCategoria } from '../dominio/importar';
+import { decodificarTexto } from '../dominio/lectorCsv';
 import type { Movimiento, TipoMovimiento } from '../dominio/tipos';
 import { cerrarAviso, mostrarAviso } from '../ui/aviso';
 import { guardarUltimaCuenta, leerUltimaCuenta } from '../ui/preferencias';
@@ -31,6 +32,8 @@ interface Tarjeta {
   cuentaId: string;
   fecha: string;
   fragmento: string;
+  /** Si viene de un archivo del Atajo: identificador estable para no cargarla dos veces. */
+  idExterno?: string;
 }
 
 const EJEMPLOS = [
@@ -48,6 +51,8 @@ export function Rapido() {
   const [borrar, setBorrar] = useState(false);
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [info, setInfo] = useState('');
+  const selectorFrases = useRef<HTMLInputElement>(null);
 
   // Un aviso de una acción anterior no debe tapar esta pantalla.
   useEffect(() => cerrarAviso(), []);
@@ -112,6 +117,66 @@ export function Rapido() {
     cambiar(t.clave, { tipo, categoriaId: t.nota ? sugerirCategoria(t.nota, tipo, categorias, movimientos) : null });
   }
 
+  /** Lee los archivos de texto que guardó el Atajo (uno por frase) y arma las tarjetas, sin repetir lo ya cargado. */
+  async function alElegirFrases(e: Event) {
+    const entrada = e.currentTarget as HTMLInputElement;
+    const archivos = Array.from(entrada.files ?? []);
+    entrada.value = '';
+    setError('');
+    setInfo('');
+    setBorrar(false);
+    if (archivos.length === 0) return;
+    if (archivos.length > 300) return setError('Son demasiados archivos de una vez (máximo 300).');
+
+    const yaCargadas = new Set(movimientos.map((m) => m.idExterno).filter(Boolean));
+    const contexto = { hoy, cuentas: cuentas.map((c) => ({ id: c.id, nombre: c.nombre })), categorias, historial: movimientos };
+    const nuevas: Tarjeta[] = [];
+    let repetidas = 0;
+    let sinEntender = 0;
+
+    for (const archivo of archivos) {
+      let frase: string;
+      try {
+        frase = decodificarTexto(await archivo.arrayBuffer()).replace(/\s+/g, ' ').trim();
+      } catch {
+        sinEntender++;
+        continue;
+      }
+      if (frase === '') continue;
+      const r = interpretar(frase, contexto);
+      if (r.tipo !== 'movimientos' || r.movimientos.length === 0) {
+        sinEntender++;
+        continue;
+      }
+      r.movimientos.forEach((m, k) => {
+        const idExterno = `frase:${huella(frase)}:${k}`;
+        if (yaCargadas.has(idExterno)) {
+          repetidas++;
+          return;
+        }
+        nuevas.push({
+          clave: nuevas.length,
+          tipo: m.tipo,
+          montoTexto: String(m.monto),
+          nota: m.nota,
+          categoriaId: m.categoriaId,
+          cuentaId: m.cuentaId ?? cuentaPorDefecto,
+          fecha: m.fecha,
+          fragmento: frase,
+          idExterno,
+        });
+      });
+    }
+
+    setTexto('');
+    setTarjetas(nuevas);
+    const partes = [`Leí ${archivos.length} ${archivos.length === 1 ? 'archivo' : 'archivos'}`];
+    if (repetidas > 0) partes.push(`${repetidas} ya estaban guardados`);
+    if (sinEntender > 0) partes.push(`${sinEntender} no los pude entender`);
+    setInfo(`${partes.join('; ')}.`);
+    if (nuevas.length === 0) setError(repetidas > 0 ? 'Todo lo de esos archivos ya estaba guardado.' : 'No encontré movimientos en esos archivos.');
+  }
+
   async function guardar() {
     setError('');
     const lote = [];
@@ -121,7 +186,7 @@ export function Rapido() {
       const etiqueta = tarjetas.length > 1 ? `Movimiento ${i + 1}: ` : '';
       if (!r.ok) return setError(`${etiqueta}${r.error}`);
       if (r.valor <= 0) return setError(`${etiqueta}el monto debe ser mayor que cero`);
-      lote.push({ tipo: t.tipo, monto: r.valor, cuentaId: t.cuentaId, categoriaId: t.categoriaId, nota: t.nota, fecha: t.fecha });
+      lote.push({ tipo: t.tipo, monto: r.valor, cuentaId: t.cuentaId, categoriaId: t.categoriaId, nota: t.nota, fecha: t.fecha, ...(t.idExterno ? { idExterno: t.idExterno } : {}) });
     }
     setGuardando(true);
     try {
@@ -180,6 +245,20 @@ export function Rapido() {
           Entender
         </button>
       </section>
+
+      <section class="tarjeta">
+        <p class="etiqueta">¿Registras con un Atajo (toque atrás o Botón de Acción)?</p>
+        <p class="nota">Carga aquí las frases que guardó tu iPhone, de una sola vez.</p>
+        <button class="boton-secundario" onClick={() => selectorFrases.current?.click()}>
+          Cargar frases guardadas
+        </button>
+        <input ref={selectorFrases} type="file" multiple accept=".txt,text/plain" hidden onChange={alElegirFrases} />
+        <button class="enlace enlace-bloque" onClick={() => irA('atajos')}>
+          Cómo crear el Atajo
+        </button>
+      </section>
+
+      {info && <p class="nota">{info}</p>}
 
       {error && (
         <p class="error" role="alert">

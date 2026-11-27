@@ -337,3 +337,21 @@ describe('guardar varios movimientos de una frase', () => {
     await expect(agregarMovimientosLote([])).rejects.toThrow('No hay movimientos');
   });
 });
+
+describe('movimientos con identificador externo (frases de un Atajo)', () => {
+  it('quedan como importados con su identificador, y sobreviven a reabrir', async () => {
+    const almacen = crearAlmacenMemoria(true);
+    await iniciar(almacen);
+    const nu = await crearCuenta('Nu', 0);
+    await agregarMovimientosLote([
+      { tipo: 'gasto', monto: 10, cuentaId: nu.id, categoriaId: null, nota: 'a', fecha: '2026-11-27', idExterno: 'frase:abc:0' },
+      { tipo: 'gasto', monto: 20, cuentaId: nu.id, categoriaId: null, nota: 'b', fecha: '2026-11-27' },
+    ]);
+    reiniciarParaPruebas();
+    await iniciar(almacen);
+    const [a, b] = obtenerEstado().movimientos;
+    expect(a).toMatchObject({ origen: 'importado', idExterno: 'frase:abc:0' });
+    expect(b.origen).toBe('manual');
+    expect(b).not.toHaveProperty('idExterno');
+  });
+});
