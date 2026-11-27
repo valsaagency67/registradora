@@ -42,6 +42,14 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
   Nada de servidores, y nunca se pide usuario ni clave del banco.
 - Dinero siempre en pesos enteros.
 - Orden acordado: respaldo → captura rápida → resto.
+- **Publicaciones:** no publicar dos veces con menos de 10 minutos de diferencia.
+  GitHub Pages deja la página principal en caché 10 minutos y, hasta el arreglo
+  de noviembre 2026, el service worker guardaba esa copia vieja (pantalla en
+  blanco). Ahora el service worker descarga sin pasar por esa caché, comprueba
+  que la página y sus archivos sean de la misma versión, y se auto-repara.
+  `public/assets/` conserva los archivos de las versiones 3f2473b, a0b4fc5,
+  8ceaea3 y b35a814 solo para que las copias viejas sigan abriendo; se puede
+  borrar cuando ya nadie las tenga.
 
 ## Conectar con los bancos
 

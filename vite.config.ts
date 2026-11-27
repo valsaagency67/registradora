@@ -29,11 +29,19 @@ function servicioSinInternet(): Plugin {
       ];
       const archivos = ['./', ...generados, ...publicos];
 
-      // La versión cambia cada vez que cambia algún archivo: así el celular
-      // sabe que hay una actualización.
-      const version = createHash('sha256').update(generados.sort().join('|')).digest('hex').slice(0, 10);
-
       const plantilla = readFileSync(new URL('./src/sw-plantilla.js', import.meta.url), 'utf8');
+
+      // La versión cambia cada vez que cambia algún archivo (incluidos el
+      // contenido de la página principal y de este mismo service worker): así
+      // el celular sabe que hay una actualización.
+      const contenidoPagina = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+      const version = createHash('sha256')
+        .update(generados.sort().join('|'))
+        .update(contenidoPagina)
+        .update(plantilla)
+        .digest('hex')
+        .slice(0, 10);
+
       const codigo = plantilla
         .replace('@@VERSION@@', version)
         .replace('/* @@ARCHIVOS@@ */ []', JSON.stringify(archivos, null, 2));

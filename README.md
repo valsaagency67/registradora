@@ -35,6 +35,20 @@ Se guardan solo en el celular (IndexedDB). Si borras los datos del sitio en
 Safari/Chrome o pierdes el celular, se pierden: **haz respaldos** (Ajustes → Respaldo).
 La app te lo recuerda si pasan 7 días con movimientos nuevos sin respaldar.
 
+## Si la app se queda en blanco
+
+Pasó una vez (noviembre 2026): dos publicaciones seguidas, con menos de 10
+minutos entre ellas, dejaron en el celular una copia a medias de la app.
+Ahora esto se corrige solo, y además hay una salida manual:
+
+- **Solo:** al abrir la app con internet, la versión nueva detecta una copia
+  rota, la reemplaza y recarga la pantalla.
+- **Botón “Reparar”:** si la app no abre, a los pocos segundos aparece un botón
+  que borra la copia de archivos (no los datos) y la vuelve a descargar.
+- Tus movimientos **no se pierden en ninguno de los dos casos**: viven en
+  IndexedDB, aparte de la copia de archivos. **No borres el ícono de la pantalla
+  de inicio**: eso sí borraría los datos.
+
 ## Para desarrolladores
 
 ```bash

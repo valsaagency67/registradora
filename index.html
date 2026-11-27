@@ -25,6 +25,69 @@
   <body>
     <div id="app"></div>
     <noscript>Registradora necesita JavaScript activado.</noscript>
+
+    <!--
+      Guardián: si la app no logra abrir (pantalla en blanco), muestra un botón
+      "Reparar". Solo borra la copia de archivos guardada (service worker y
+      Cache Storage). NO toca tus datos: esos viven en IndexedDB.
+      Es un script normal (no módulo) para que funcione aunque el principal falle.
+    -->
+    <script>
+      (function () {
+        var revisado = false;
+        function sinContenido() {
+          var app = document.getElementById('app');
+          return !app || !app.firstChild;
+        }
+        function reparar(boton, texto) {
+          boton.disabled = true;
+          texto.textContent = 'Reparando…';
+          var pasos = [];
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            pasos.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              }),
+            );
+          }
+          if (window.caches) {
+            pasos.push(
+              caches.keys().then(function (nombres) {
+                return Promise.all(nombres.map(function (n) { return caches['delete'](n); }));
+              }),
+            );
+          }
+          var seguir = function () {
+            // Una dirección nueva evita que el navegador reutilice la página vieja.
+            location.replace(location.pathname + '?r=' + Date.now() + location.hash);
+          };
+          Promise.all(pasos).then(seguir, seguir);
+        }
+        function mostrar() {
+          if (revisado || !sinContenido()) return;
+          revisado = true;
+          var app = document.getElementById('app');
+          var caja = document.createElement('div');
+          caja.setAttribute('style',
+            'max-width:22rem;margin:0 auto;padding:4rem 1.5rem;font:16px/1.5 -apple-system,system-ui,sans-serif;' +
+            'text-align:center;color:#1c1c1e;');
+          var texto = document.createElement('p');
+          texto.textContent = 'La app no pudo abrir. Tus datos están a salvo en este celular. Toca “Reparar” para volver a descargarla (necesitas internet).';
+          var boton = document.createElement('button');
+          boton.textContent = 'Reparar';
+          boton.setAttribute('style',
+            'margin-top:1rem;padding:.8rem 2rem;border:0;border-radius:999px;background:#7a1f3d;color:#fff;font:600 16px system-ui;');
+          boton.onclick = function () { reparar(boton, texto); };
+          caja.appendChild(texto);
+          caja.appendChild(boton);
+          app.appendChild(caja);
+        }
+        // Un archivo que no carga (404) o un error al arrancar: revisamos enseguida.
+        window.addEventListener('error', function () { setTimeout(mostrar, 1500); }, true);
+        // Y por si no hay ningún error visible: a los 6 segundos, si sigue en blanco.
+        setTimeout(mostrar, 6000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
