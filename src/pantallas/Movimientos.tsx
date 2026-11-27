@@ -1,6 +1,6 @@
 /**
- * Todos los movimientos, agrupados por día. Toca uno para eliminarlo.
- * (Filtros y edición llegan en la etapa 3.)
+ * Todos los movimientos, agrupados por día. Toca uno para ponerle categoría,
+ * corregirlo o eliminarlo. (Los filtros llegan más adelante.)
  */
 import { ListaPorDia } from '../componentes/ListaPorDia';
 import { useEstado } from '../datos/usarEstado';

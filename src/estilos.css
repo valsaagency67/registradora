@@ -1705,3 +1705,50 @@ h2.titulo-suelto {
 .grafica-suelta .lectura {
   margin-bottom: 0;
 }
+
+/* ---------- Editar un movimiento (panel de cada fila) ---------- */
+
+.fila-sin-categoria {
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.fila-panel {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 14px;
+}
+
+.fila-panel .etiqueta {
+  margin: 4px 0 0;
+}
+
+.fila-panel .boton-secundario,
+.fila-panel .boton-peligro {
+  margin-top: 6px;
+}
+
+.fila-panel .boton-bajo {
+  min-height: 44px;
+}
+
+.fila-edicion {
+  display: grid;
+  gap: 8px;
+}
+
+.fila-edicion .dos-botones {
+  margin-top: 6px;
+}
+
+/* Fichas del panel más compactas (siguen siendo de 44 px, el mínimo cómodo para el dedo) */
+.fila-panel .ficha {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.92rem;
+}
+
+.fila-edicion .dos-botones > button {
+  margin-top: 0;
+  min-height: 52px;
+}

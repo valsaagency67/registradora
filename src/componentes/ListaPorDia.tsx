@@ -17,9 +17,6 @@ interface Props {
 }
 
 export function ListaPorDia({ movimientos, cuentas, categorias, hoy }: Props) {
-  const nombreCuenta = new Map(cuentas.map((c) => [c.id, c.nombre]));
-  const nombreCategoria = new Map(categorias.map((c) => [c.id, c.nombre]));
-
   return (
     <>
       {agruparPorDia(movimientos).map((g) => {
@@ -41,8 +38,8 @@ export function ListaPorDia({ movimientos, cuentas, categorias, hoy }: Props) {
                     movimiento={m}
                     hoy={hoy}
                     ocultarFecha
-                    nombreCuenta={nombreCuenta.get(m.cuentaId) ?? 'Cuenta eliminada'}
-                    nombreCategoria={m.categoriaId ? (nombreCategoria.get(m.categoriaId) ?? null) : null}
+                    cuentas={cuentas}
+                    categorias={categorias}
                   />
                 ))}
               </ul>

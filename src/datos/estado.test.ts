@@ -7,6 +7,7 @@ import {
   eliminarCuenta,
   datosActuales,
   eliminarMovimiento,
+  editarMovimiento,
   agregarMovimientosLote,
   deshacerImportacion,
   eliminarMovimientos,
@@ -353,5 +354,85 @@ describe('movimientos con identificador externo (frases de un Atajo)', () => {
     expect(a).toMatchObject({ origen: 'importado', idExterno: 'frase:abc:0' });
     expect(b.origen).toBe('manual');
     expect(b).not.toHaveProperty('idExterno');
+  });
+
+  describe('editarMovimiento', () => {
+    async function preparar() {
+      await iniciar(crearAlmacenMemoria(true));
+      const nu = await crearCuenta('Nu', 1_000_000);
+      const nequi = await crearCuenta('Nequi', 0);
+      const m = await agregarMovimiento({ tipo: 'gasto', monto: 30_000, cuentaId: nu.id, categoriaId: null, nota: 'x', fecha: '2026-11-20' });
+      return { nu, nequi, m };
+    }
+
+    it('pone categoría a un movimiento que no la tenía, y se puede quitar', async () => {
+      const { m } = await preparar();
+      const editado = await editarMovimiento(m.id, { categoriaId: 'cat-comida' });
+      expect(editado.categoriaId).toBe('cat-comida');
+      expect(obtenerEstado().movimientos[0].categoriaId).toBe('cat-comida');
+      await editarMovimiento(m.id, { categoriaId: null });
+      expect(obtenerEstado().movimientos[0].categoriaId).toBeNull();
+    });
+
+    it('cambiar solo la categoría no toca nada más', async () => {
+      const { m } = await preparar();
+      const editado = await editarMovimiento(m.id, { categoriaId: 'cat-comida' });
+      expect({ ...editado, categoriaId: null }).toEqual(m);
+    });
+
+    it('al corregir monto y cuenta, los saldos se recalculan', async () => {
+      const { nu, nequi, m } = await preparar();
+      await editarMovimiento(m.id, { monto: 50_000, cuentaId: nequi.id });
+      const e = obtenerEstado();
+      const saldos = saldosPorCuenta(e.cuentas, e.movimientos);
+      expect(saldos.get(nu.id)).toBe(1_000_000);
+      expect(saldos.get(nequi.id)).toBe(-50_000);
+    });
+
+    it('corrige nota y fecha, y recorta la nota', async () => {
+      const { m } = await preparar();
+      const editado = await editarMovimiento(m.id, { nota: '  mercado  ', fecha: '2026-11-18' });
+      expect(editado.nota).toBe('mercado');
+      expect(editado.fecha).toBe('2026-11-18');
+    });
+
+    it('conserva el origen y el identificador del banco (para no duplicar al importar)', async () => {
+      await iniciar(crearAlmacenMemoria(true));
+      const nu = await crearCuenta('Nu', 0);
+      const [m] = await agregarMovimientosLote([
+        { tipo: 'gasto', monto: 9_000, cuentaId: nu.id, categoriaId: null, nota: '', fecha: '2026-11-20', idExterno: 'abc123' },
+      ]);
+      const editado = await editarMovimiento(m.id, { categoriaId: 'cat-ocio' });
+      expect(editado.origen).toBe('importado');
+      expect(editado.idExterno).toBe('abc123');
+    });
+
+    it('rechaza datos inválidos y no cambia nada', async () => {
+      const { m } = await preparar();
+      await expect(editarMovimiento(m.id, { monto: 0 })).rejects.toThrow('mayor que cero');
+      await expect(editarMovimiento(m.id, { monto: 10.5 })).rejects.toThrow();
+      await expect(editarMovimiento(m.id, { cuentaId: 'nada' })).rejects.toThrow('cuenta');
+      await expect(editarMovimiento(m.id, { categoriaId: 'no-existe' })).rejects.toThrow('no existe');
+      await expect(editarMovimiento(m.id, { fecha: '2026-13-40' })).rejects.toThrow('fecha');
+      await expect(editarMovimiento('inexistente', { nota: 'a' })).rejects.toThrow('no existe');
+      expect(obtenerEstado().movimientos[0]).toEqual(m);
+    });
+
+    it('no deja poner una categoría de ingresos a un gasto', async () => {
+      const { m } = await preparar();
+      await expect(editarMovimiento(m.id, { categoriaId: 'cat-clientes' })).rejects.toThrow('no sirve para gastos');
+      await editarMovimiento(m.id, { categoriaId: 'cat-otros' }); // "ambos" sí sirve
+    });
+
+    it('los cambios sobreviven a reabrir la app', async () => {
+      const almacen = crearAlmacenMemoria(true);
+      await iniciar(almacen);
+      const nu = await crearCuenta('Nu', 0);
+      const m = await agregarMovimiento({ tipo: 'gasto', monto: 5_000, cuentaId: nu.id, categoriaId: null, nota: '', fecha: '2026-11-20' });
+      await editarMovimiento(m.id, { categoriaId: 'cat-salud' });
+      reiniciarParaPruebas();
+      await iniciar(almacen);
+      expect(obtenerEstado().movimientos[0].categoriaId).toBe('cat-salud');
+    });
   });
 });

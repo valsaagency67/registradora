@@ -9,6 +9,8 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
 - **Etapa 2** — Respaldo JSON (importar/exportar, con deshacer), CSV para Excel/Sheets,
   recordatorio de respaldo, modo privado (ocultar montos).
 
+- **Editar movimientos (a pedido)** — tocar un movimiento permite ponerle o cambiarle la categoría
+  con un toque, y corregir monto, nota, fecha o cuenta. Conserva el identificador del banco.
 - **Importar del banco (adelantada a pedido)** — CSV y texto pegado, con revisión, duplicados y deshacer.
 - **Rediseño minimalista** — cifra grande, barras diarias en Inicio, dona y filas con emoji; Burdeos por defecto, Noche como opción.
 - **Atajos del iPhone** — frases por voz (toque atrás / Botón de Acción), preguntas en pantalla con categoría, Wallet.

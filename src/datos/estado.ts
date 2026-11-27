@@ -158,12 +158,20 @@ export async function agregarMovimiento(datos: DatosMovimiento): Promise<Movimie
   return movimiento;
 }
 
-/** Valida un movimiento y lo arma (compartido por agregarMovimiento y agregarMovimientosLote). */
-function armarMovimiento(datos: DatosMovimiento, creadoEn: number, etiqueta = ''): Movimiento {
+/** Las reglas que debe cumplir un movimiento, al crearlo o al editarlo. */
+function validarMovimiento(
+  datos: { monto: number; cuentaId: string; categoriaId: string | null; fecha: string },
+  etiqueta = '',
+): void {
   if (!esPesosValido(datos.monto) || datos.monto <= 0) throw new Error(`${etiqueta}El monto debe ser mayor que cero`);
   if (!estado.cuentas.some((c) => c.id === datos.cuentaId)) throw new Error(`${etiqueta}Elige una cuenta`);
   if (datos.categoriaId !== null && !estado.categorias.some((c) => c.id === datos.categoriaId)) throw new Error(`${etiqueta}La categoría no existe`);
   if (!esFechaISO(datos.fecha)) throw new Error(`${etiqueta}La fecha no es válida`);
+}
+
+/** Valida un movimiento y lo arma (compartido por agregarMovimiento y agregarMovimientosLote). */
+function armarMovimiento(datos: DatosMovimiento, creadoEn: number, etiqueta = ''): Movimiento {
+  validarMovimiento(datos, etiqueta);
   return {
     id: nuevoId(),
     tipo: datos.tipo,
@@ -198,6 +206,42 @@ export async function eliminarMovimientos(ids: string[]): Promise<void> {
 export async function eliminarMovimiento(id: string): Promise<void> {
   await usarAlmacen().quitar('movimientos', id);
   cambiar({ movimientos: estado.movimientos.filter((m) => m.id !== id) });
+}
+
+/** Lo que se puede corregir de un movimiento ya guardado. */
+export interface CambiosMovimiento {
+  monto?: number;
+  cuentaId?: string;
+  /** `null` lo deja sin categoría. */
+  categoriaId?: string | null;
+  nota?: string;
+  fecha?: string;
+}
+
+/**
+ * Corrige un movimiento. No cambia si es gasto o ingreso (para eso se elimina
+ * y se crea de nuevo), ni cuándo se registró, ni su identificador del banco:
+ * así importar el mismo extracto otra vez sigue sin duplicarlo.
+ */
+export async function editarMovimiento(id: string, cambios: CambiosMovimiento): Promise<Movimiento> {
+  const actual = estado.movimientos.find((m) => m.id === id);
+  if (!actual) throw new Error('El movimiento no existe');
+  const nuevo: Movimiento = {
+    ...actual,
+    ...(cambios.monto !== undefined ? { monto: cambios.monto } : {}),
+    ...(cambios.cuentaId !== undefined ? { cuentaId: cambios.cuentaId } : {}),
+    ...(cambios.categoriaId !== undefined ? { categoriaId: cambios.categoriaId } : {}),
+    ...(cambios.fecha !== undefined ? { fecha: cambios.fecha } : {}),
+    ...(cambios.nota !== undefined ? { nota: cambios.nota.trim().slice(0, 200) } : {}),
+  };
+  validarMovimiento(nuevo);
+  const categoria = nuevo.categoriaId ? estado.categorias.find((c) => c.id === nuevo.categoriaId) : undefined;
+  if (categoria && categoria.tipo !== 'ambos' && categoria.tipo !== nuevo.tipo) {
+    throw new Error(`"${categoria.nombre}" no sirve para ${nuevo.tipo === 'gasto' ? 'gastos' : 'ingresos'}`);
+  }
+  await usarAlmacen().poner('movimientos', nuevo);
+  cambiar({ movimientos: estado.movimientos.map((m) => (m.id === id ? nuevo : m)) });
+  return nuevo;
 }
 
 // ---------- Respaldo ----------
