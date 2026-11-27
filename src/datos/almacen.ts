@@ -30,6 +30,8 @@ export interface Almacen {
   poner(tabla: Tabla, valor: { id: string }): Promise<void>;
   ponerVarios(tabla: Tabla, valores: { id: string }[]): Promise<void>;
   quitar(tabla: Tabla, id: string): Promise<void>;
+  /** Quita varios de una sola vez (todo o nada). */
+  quitarVarios(tabla: Tabla, ids: string[]): Promise<void>;
   /**
    * Reemplaza TODAS las cuentas, movimientos y categorías de una sola vez
    * (todo o nada: si algo falla, no queda a medias) y fija las banderas `meta`
@@ -105,6 +107,11 @@ function crearAlmacenIndexedDB(bd: IDBDatabase): Almacen {
       tx.objectStore(tabla).delete(id);
       await terminar(tx);
     },
+    async quitarVarios(tabla, ids) {
+      const tx = bd.transaction(tabla, 'readwrite');
+      for (const id of ids) tx.objectStore(tabla).delete(id);
+      await terminar(tx);
+    },
     async reemplazar(datos, meta) {
       const tx = bd.transaction(TABLAS, 'readwrite');
       for (const tabla of ['cuentas', 'movimientos', 'categorias'] as const) {
@@ -142,6 +149,9 @@ export function crearAlmacenMemoria(persistente = false): Almacen {
     },
     async quitar(tabla, id) {
       tablas.get(tabla)!.delete(id);
+    },
+    async quitarVarios(tabla, ids) {
+      for (const id of ids) tablas.get(tabla)!.delete(id);
     },
     async reemplazar(datos, meta) {
       for (const tabla of ['cuentas', 'movimientos', 'categorias'] as const) {

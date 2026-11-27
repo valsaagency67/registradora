@@ -67,6 +67,12 @@ export function Inicio() {
         </p>
       </section>
 
+      {cuentas.length > 0 && (
+        <button class="boton-secundario boton-decir" onClick={() => irA('rapido')}>
+          Decir o escribir un movimiento
+        </button>
+      )}
+
       {cuentas.length === 0 ? (
         <section class="tarjeta vacia">
           <p>Empieza creando tus cuentas.</p>

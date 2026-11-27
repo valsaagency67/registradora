@@ -150,14 +150,19 @@ export interface DatosMovimiento {
 }
 
 export async function agregarMovimiento(datos: DatosMovimiento): Promise<Movimiento> {
-  if (!esPesosValido(datos.monto) || datos.monto <= 0) throw new Error('El monto debe ser mayor que cero');
-  if (!estado.cuentas.some((c) => c.id === datos.cuentaId)) throw new Error('Elige una cuenta');
-  if (datos.categoriaId !== null && !estado.categorias.some((c) => c.id === datos.categoriaId)) {
-    throw new Error('La categoría no existe');
-  }
-  if (!esFechaISO(datos.fecha)) throw new Error('La fecha no es válida');
+  const movimiento = armarMovimiento(datos, Date.now());
+  await usarAlmacen().poner('movimientos', movimiento);
+  cambiar({ movimientos: [...estado.movimientos, movimiento] });
+  return movimiento;
+}
 
-  const movimiento: Movimiento = {
+/** Valida un movimiento y lo arma (compartido por agregarMovimiento y agregarMovimientosLote). */
+function armarMovimiento(datos: DatosMovimiento, creadoEn: number, etiqueta = ''): Movimiento {
+  if (!esPesosValido(datos.monto) || datos.monto <= 0) throw new Error(`${etiqueta}El monto debe ser mayor que cero`);
+  if (!estado.cuentas.some((c) => c.id === datos.cuentaId)) throw new Error(`${etiqueta}Elige una cuenta`);
+  if (datos.categoriaId !== null && !estado.categorias.some((c) => c.id === datos.categoriaId)) throw new Error(`${etiqueta}La categoría no existe`);
+  if (!esFechaISO(datos.fecha)) throw new Error(`${etiqueta}La fecha no es válida`);
+  return {
     id: nuevoId(),
     tipo: datos.tipo,
     monto: datos.monto,
@@ -165,12 +170,26 @@ export async function agregarMovimiento(datos: DatosMovimiento): Promise<Movimie
     categoriaId: datos.categoriaId,
     nota: datos.nota.trim().slice(0, 200),
     fecha: datos.fecha,
-    creadoEn: Date.now(),
+    creadoEn,
     origen: 'manual',
   };
-  await usarAlmacen().poner('movimientos', movimiento);
-  cambiar({ movimientos: [...estado.movimientos, movimiento] });
-  return movimiento;
+}
+
+/** Guarda varios movimientos juntos (por ejemplo, los de una frase hablada): todo o nada. */
+export async function agregarMovimientosLote(lote: DatosMovimiento[]): Promise<Movimiento[]> {
+  if (lote.length === 0) throw new Error('No hay movimientos para guardar');
+  const base = Date.now();
+  const nuevos = lote.map((d, i) => armarMovimiento(d, base + i, lote.length > 1 ? `Movimiento ${i + 1}: ` : ''));
+  await usarAlmacen().ponerVarios('movimientos', nuevos);
+  cambiar({ movimientos: [...estado.movimientos, ...nuevos] });
+  return nuevos;
+}
+
+/** Elimina varios movimientos juntos (para deshacer un lote). */
+export async function eliminarMovimientos(ids: string[]): Promise<void> {
+  const quitar = new Set(ids);
+  await usarAlmacen().quitarVarios('movimientos', ids);
+  cambiar({ movimientos: estado.movimientos.filter((m) => !quitar.has(m.id)) });
 }
 
 export async function eliminarMovimiento(id: string): Promise<void> {

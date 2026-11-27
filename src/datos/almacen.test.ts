@@ -18,6 +18,13 @@ function pruebasComunes(nombre: string, crear: () => Promise<Almacen>) {
       expect((await a.cargar()).cuentas.map((c) => c.id).sort()).toEqual(['1', '3']);
     });
 
+    it('quitarVarios borra solo los pedidos', async () => {
+      const a = await crear();
+      await a.ponerVarios('cuentas', [cuenta('1', 'Nu'), cuenta('2', 'Nequi'), cuenta('3', 'Efectivo')]);
+      await a.quitarVarios('cuentas', ['1', '3', 'no-existe']);
+      expect((await a.cargar()).cuentas.map((c) => c.id)).toEqual(['2']);
+    });
+
     it('poner con el mismo id reemplaza (no duplica)', async () => {
       const a = await crear();
       await a.poner('cuentas', cuenta('1', 'Nu'));

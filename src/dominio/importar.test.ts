@@ -133,7 +133,8 @@ describe('mapeoCompleto y tieneEncabezado', () => {
   it('completo con valor, o con débito y crédito', () => {
     expect(mapeoCompleto({ fecha: 0, descripcion: 1, valor: 2, debito: null, credito: null })).toBe(true);
     expect(mapeoCompleto({ fecha: 0, descripcion: 1, valor: null, debito: 2, credito: 3 })).toBe(true);
-    expect(mapeoCompleto({ fecha: 0, descripcion: 1, valor: null, debito: 2, credito: null })).toBe(false);
+    expect(mapeoCompleto({ fecha: 0, descripcion: 1, valor: null, debito: 2, credito: null })).toBe(true); // columna única de gastos
+    expect(mapeoCompleto({ fecha: 0, descripcion: 1, valor: null, debito: null, credito: null })).toBe(false);
     expect(mapeoCompleto({ fecha: null, descripcion: 1, valor: 2, debito: null, credito: null })).toBe(false);
   });
   it('detecta si la primera fila son títulos', () => {
@@ -248,8 +249,8 @@ describe('filasDesdeTexto (SMS, notificaciones, extractos pegados)', () => {
   });
 
   it('texto vacío o sin montos: nada que importar', () => {
-    expect(filasDesdeTexto('', HOY)).toEqual({ filas: [], omitidos: 0 });
-    expect(filasDesdeTexto('Hola, esto no tiene plata', HOY)).toEqual({ filas: [], omitidos: 1 });
+    expect(filasDesdeTexto('', HOY)).toMatchObject({ filas: [], omitidos: 0 });
+    expect(filasDesdeTexto('Hola, esto no tiene plata', HOY)).toMatchObject({ filas: [], omitidos: 1 });
   });
 
   it('descripción larga se recorta', () => {
@@ -384,5 +385,137 @@ describe('efectoNeto y totalesSeleccion', () => {
     );
     filas[2].incluir = false;
     expect(totalesSeleccion(filas)).toEqual({ cantidad: 2, gastos: 100, ingresos: 50 });
+  });
+});
+
+// ============================================================
+// Extractos pegados (formato real de Nu Colombia, con datos inventados)
+// ============================================================
+import { EXTRACTO_NU } from './muestras/extractoNu';
+import { leerMontoExacto, unirTablas } from './importar';
+
+describe('extracto de Nu pegado como texto', () => {
+  const { filas, verificacion, omitidos } = filasDesdeTexto(EXTRACTO_NU, HOY);
+
+  it('lee los 5 movimientos reales y NADA más (ni saldos, ni rendimientos, ni cabeceras)', () => {
+    expect(filas).toHaveLength(5);
+    expect(omitidos).toBeGreaterThanOrEqual(0);
+  });
+
+  it('con la fecha correcta: "13 oct" es el 13 de octubre del año del extracto', () => {
+    expect(filas.map((f) => f.fecha)).toEqual(['2026-10-01', '2026-10-13', '2026-10-13', '2026-10-16', '2026-10-19']);
+  });
+
+  it('el signo decide si entró o salió', () => {
+    expect(filas.map((f) => f.tipo)).toEqual(['gasto', 'gasto', 'ingreso', 'gasto', 'ingreso']);
+    expect(filas.every((f) => !f.incierto)).toBe(true);
+  });
+
+  it('montos en pesos (los centavos se redondean)', () => {
+    expect(filas.map((f) => f.monto)).toEqual([100_000, 10_000, 400_000, 268_720, 41_000]);
+  });
+
+  it('conserva el monto exacto con centavos para poder verificar', () => {
+    expect(filas[3].exacto).toBe(268_720.48);
+  });
+
+  it('descripciones limpias (sin la fecha ni el monto)', () => {
+    expect(filas.map((f) => f.descripcion)).toEqual(['Pagaste tu tarjeta', 'Enviaste a Luis Gómez', 'Recibiste de Ana Pérez Gómez', 'Pagaste tu tarjeta', 'Recibiste de Carlos Ruiz']);
+  });
+
+  it('avisa de los pagos de tarjeta (son un movimiento entre cuentas, no un gasto)', () => {
+    expect(filas.map((f) => f.aviso)).toEqual(['Pago de tarjeta', undefined, undefined, 'Pago de tarjeta', undefined]);
+  });
+
+  it('verifica contra lo que dice el extracto: cuadra al centavo', () => {
+    expect(verificacion).toEqual({ entra: { declarado: 441_000, leido: 441_000 }, sale: { declarado: 378_720.48, leido: 378_720.48 }, cuadra: true });
+  });
+
+  it('si falta un movimiento, la verificación lo detecta', () => {
+    const sinUno = EXTRACTO_NU.replace('19 oct Recibiste de Carlos Ruiz +$41.000,00\n', '');
+    const r = filasDesdeTexto(sinUno, HOY);
+    expect(r.filas).toHaveLength(4);
+    expect(r.verificacion?.cuadra).toBe(false);
+    expect(r.verificacion?.entra).toEqual({ declarado: 441_000, leido: 400_000 });
+  });
+
+  it('un extracto con un solo movimiento también se lee bien', () => {
+    const uno = `Resumen de tus movimientos\nLo que entró a tu cuenta +$0,00\nLo que salió de tu cuenta -$18.500,00\nMovimientos\n05 oct Compraste en Rappi -$18.500,00\nPeríodo 01 - 31 OCT 2026`;
+    const r = filasDesdeTexto(uno, HOY);
+    expect(r.filas).toHaveLength(1);
+    expect(r.filas[0]).toMatchObject({ fecha: '2026-10-05', tipo: 'gasto', monto: 18_500 });
+  });
+});
+
+describe('texto con signos, fechas cortas y centavos (otros casos)', () => {
+  it('"-$" es gasto y "+$" es ingreso, sin necesitar palabras', () => {
+    const { filas } = filasDesdeTexto('05 nov Algo raro -$12.000,00\n06 nov Otra cosa +$30.500,50', HOY);
+    expect(filas.map((f) => [f.tipo, f.monto, f.exacto])).toEqual([['gasto', 12_000, 12_000], ['ingreso', 30_501, 30_500.5]]);
+  });
+
+  it('sin año en un extracto de otro año: toma el año del encabezado', () => {
+    const t = 'Período 01 - 31 DIC 2025\n10 dic Compra -$5.000,00\n11 dic Compra -$6.000,00';
+    expect(filasDesdeTexto(t, HOY).filas.map((f) => f.fecha)).toEqual(['2025-12-10', '2025-12-11']);
+  });
+
+  it('sin año y sin encabezado: si la fecha caería en el futuro, es del año pasado', () => {
+    const { filas } = filasDesdeTexto('15 dic Compra -$5.000\n16 dic Compra -$6.000', HOY);
+    expect(filas.map((f) => f.fecha)).toEqual(['2025-12-15', '2025-12-16']);
+  });
+
+  it('el saldo de la cuenta ($0,50) nunca se confunde con un movimiento', () => {
+    const t = 'Dinero en tu Cuenta\n$0,50\nMovimientos\n05 oct Compra -$5.000,00\n06 oct Compra -$6.000,00';
+    expect(filasDesdeTexto(t, HOY).filas.map((f) => f.monto)).toEqual([5000, 6000]);
+  });
+
+  it('un SMS suelto sigue funcionando como antes (sin fecha al inicio)', () => {
+    const { filas, verificacion } = filasDesdeTexto('Bancolombia: Compraste $50.000 en RAPPI el 27/11/2026.', HOY);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ monto: 50_000, tipo: 'gasto', fecha: '2026-11-27' });
+    expect(verificacion).toBeNull();
+  });
+
+  it('un monto con signo en un SMS decide el tipo', () => {
+    expect(filasDesdeTexto('Movimiento -$20.000 en TIENDA', HOY).filas[0]).toMatchObject({ tipo: 'gasto', incierto: false });
+  });
+});
+
+describe('leerMontoExacto', () => {
+  it('conserva los centavos', () => {
+    expect(leerMontoExacto('268.720,48')).toBe(268720.48);
+    expect(leerMontoExacto('-$100.000,00')).toBe(-100000);
+    expect(leerMontoExacto('0,50')).toBe(0.5);
+    expect(leerMontoExacto('abc')).toBeNull();
+  });
+});
+
+describe('columna única de gastos (Atajo de Wallet) y varios archivos', () => {
+  it('"Fecha;Gasto;Comercio": una sola columna de gastos en positivo', () => {
+    expect(detectarColumnas(['Fecha', 'Gasto', 'Comercio', 'Tarjeta'])).toEqual({ fecha: 0, descripcion: 2, valor: null, debito: 1, credito: null });
+    const tabla = leerCSV('Fecha;Gasto;Comercio;Tarjeta\n2026-11-27;18.000;RAPPI;Nu');
+    const m = detectarColumnas(tabla[0]);
+    expect(mapeoCompleto(m)).toBe(true);
+    const { filas } = filasDesdeTabla(tabla, { mapeo: m, positivosSonGastos: false, hoy: HOY, desdeFila: 1 });
+    expect(filas).toEqual([{ fecha: '2026-11-27', descripcion: 'RAPPI', monto: 18000, tipo: 'gasto' }]);
+  });
+
+  it('una sola columna de ingresos', () => {
+    const m = detectarColumnas(['Fecha', 'Abono', 'Detalle']);
+    expect(m).toMatchObject({ debito: null, credito: 1 });
+    const { filas } = filasDesdeTabla([['Fecha', 'Abono', 'Detalle'], ['2026-11-27', '50000', 'Pago cliente']], { mapeo: m, positivosSonGastos: false, hoy: HOY, desdeFila: 1 });
+    expect(filas[0]).toMatchObject({ tipo: 'ingreso', monto: 50000 });
+  });
+
+  it('unirTablas: junta archivos del mismo formato sin repetir el encabezado', () => {
+    const a = leerCSV('Fecha;Gasto;Comercio\n2026-11-27;18.000;RAPPI');
+    const b = leerCSV('Fecha;Gasto;Comercio\n2026-11-26;9.500;UBER');
+    const c = leerCSV('fecha;gasto;comercio\n2026-11-25;3.000;TINTO');
+    expect(unirTablas([a, b, c])).toEqual([['Fecha', 'Gasto', 'Comercio'], ['2026-11-27', '18.000', 'RAPPI'], ['2026-11-26', '9.500', 'UBER'], ['2026-11-25', '3.000', 'TINTO']]);
+  });
+
+  it('unirTablas: ignora archivos vacíos y sirve con uno solo', () => {
+    const a = leerCSV('Fecha;Gasto\n2026-11-27;5.000');
+    expect(unirTablas([[], a, []])).toEqual(a);
+    expect(unirTablas([])).toEqual([]);
   });
 });

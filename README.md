@@ -66,7 +66,13 @@ npm run build   # versión final en dist/
   - Detecta duplicados (el mismo archivo dos veces, o algo que ya registraste a mano) y sugiere la categoría.
   - Muestra el saldo antes y después, y se puede deshacer.
   - Pendiente: PDF directo (hoy se copia y pega el texto) y la conexión oficial de finanzas abiertas (ver ROADMAP.md).
-- [ ] Etapa 2B: captura rápida (texto libre, jerga colombiana, categoría automática)
+- [x] Etapa 2B: captura rápida, hablando o escribiendo (**Decir o escribir**)
+  - Frases como "se me fueron 30 mil en almuerzo", "me llegaron 2 palos de un cliente", "uber 18k y almuerzo 15 mil con Nequi, ayer".
+  - Entiende dígitos, palabras ("treinta y cinco mil"), jerga (luca = 1.000, palo = 1.000.000), cuenta, fecha ("ayer", "el lunes") y varios movimientos por frase.
+  - "Borra el último" por voz o texto. Fichas de **frecuentes** en Agregar (2 toques).
+  - El dictado lo hace el propio celular (micrófono del botón si Safari lo permite, o el del teclado); a la app solo llega el texto.
+- [x] Extractos pegados (Nu): lee las líneas con fecha, el signo decide entrada o salida, verifica que cuadre al centavo.
+- [x] Atajo de Apple Wallet: cada pago se guarda en un archivito; se importan varios archivos a la vez (ver la guía en la app).
 - [ ] Etapa 3: transferencias y tarjeta de crédito
 - [ ] Etapas 5–10: programados, créditos, clientes, proyección a 6 meses, metas, Excel
 

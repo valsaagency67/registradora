@@ -7,7 +7,9 @@ import {
   eliminarCuenta,
   datosActuales,
   eliminarMovimiento,
+  agregarMovimientosLote,
   deshacerImportacion,
+  eliminarMovimientos,
   importarMovimientos,
   importarRespaldo,
   iniciar,
@@ -292,5 +294,46 @@ describe('importar movimientos del banco', () => {
     await importarMovimientos(nu.id, [{ ...lote[0], nota: 'x'.repeat(500) }], { mantenerSaldo: false });
     expect(obtenerEstado().movimientos[0].nota).toHaveLength(200);
     expect(obtenerEstado().categorias).toHaveLength(catsAntes);
+  });
+});
+
+describe('guardar varios movimientos de una frase', () => {
+  const base = { categoriaId: null, nota: '', fecha: '2026-11-27' };
+  it('guarda todos juntos y se pueden deshacer juntos', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 100_000);
+    const nequi = await crearCuenta('Nequi', 0);
+    const hechos = await agregarMovimientosLote([
+      { ...base, tipo: 'gasto', monto: 15_000, cuentaId: nu.id, nota: 'Almuerzo' },
+      { ...base, tipo: 'ingreso', monto: 50_000, cuentaId: nequi.id, categoriaId: 'cat-clientes' },
+    ]);
+    expect(hechos).toHaveLength(2);
+    expect(saldoTotal(obtenerEstado().cuentas, obtenerEstado().movimientos)).toBe(100_000 - 15_000 + 50_000);
+    await eliminarMovimientos(hechos.map((m) => m.id));
+    expect(obtenerEstado().movimientos).toHaveLength(0);
+    expect(saldoTotal(obtenerEstado().cuentas, obtenerEstado().movimientos)).toBe(100_000);
+  });
+
+  it('todo o nada: si uno es inválido no se guarda ninguno', async () => {
+    await iniciar(crearAlmacenMemoria(true));
+    const nu = await crearCuenta('Nu', 0);
+    await expect(
+      agregarMovimientosLote([
+        { ...base, tipo: 'gasto', monto: 10, cuentaId: nu.id },
+        { ...base, tipo: 'gasto', monto: 0, cuentaId: nu.id },
+      ]),
+    ).rejects.toThrow('Movimiento 2');
+    expect(obtenerEstado().movimientos).toHaveLength(0);
+  });
+
+  it('sobrevive a reabrir la app y rechaza lotes vacíos', async () => {
+    const almacen = crearAlmacenMemoria(true);
+    await iniciar(almacen);
+    const nu = await crearCuenta('Nu', 0);
+    await agregarMovimientosLote([{ ...base, tipo: 'gasto', monto: 10, cuentaId: nu.id }]);
+    reiniciarParaPruebas();
+    await iniciar(almacen);
+    expect(obtenerEstado().movimientos).toHaveLength(1);
+    await expect(agregarMovimientosLote([])).rejects.toThrow('No hay movimientos');
   });
 });

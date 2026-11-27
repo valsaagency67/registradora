@@ -13,6 +13,7 @@ import { evaluar, evaluarParcial, tieneOperacion } from '../dominio/calculadora'
 import { categoriasPara } from '../dominio/categorias';
 import { formatearPesos } from '../dominio/dinero';
 import { hoyISO, sumarDias } from '../dominio/fechas';
+import { frecuentes } from '../dominio/frecuentes';
 import type { TipoMovimiento } from '../dominio/tipos';
 import { cerrarAviso, mostrarAviso } from '../ui/aviso';
 import { guardarUltimaCuenta, leerUltimaCuenta } from '../ui/preferencias';
@@ -20,7 +21,7 @@ import { irA, parametrosDesdeHash } from '../ui/ruta';
 import { aplicarTecla, formatearExpresion } from '../ui/teclado';
 
 export function Agregar() {
-  const { listo, cuentas, categorias } = useEstado();
+  const { listo, cuentas, categorias, movimientos } = useEstado();
 
   const [tipo, setTipo] = useState<TipoMovimiento>(() =>
     parametrosDesdeHash(window.location.hash).get('tipo') === 'ingreso' ? 'ingreso' : 'gasto',
@@ -49,6 +50,20 @@ export function Agregar() {
 
   const opcionesCategoria = categoriasPara(categorias, tipo);
   const categoriaValida = opcionesCategoria.some((c) => c.id === categoriaId) ? categoriaId : null;
+
+  const nombreCategoria = new Map(categorias.map((c) => [c.id, c.nombre]));
+  const usuales = texto === '' ? frecuentes(movimientos, hoy).filter((f) => cuentas.some((c) => c.id === f.cuentaId)) : [];
+
+  /** Una ficha de frecuentes llena todo el formulario: solo falta tocar Guardar. */
+  function usarFrecuente(f: (typeof usuales)[number]) {
+    setTipo(f.tipo);
+    setTexto(String(f.monto));
+    setCuentaElegida(f.cuentaId);
+    setCategoriaId(f.categoriaId);
+    setNota(f.nota);
+    setFecha(hoy);
+    setError('');
+  }
 
   const vista = evaluarParcial(texto);
   const montoVista = vista.ok ? vista.valor : 0;
@@ -116,6 +131,24 @@ export function Agregar() {
           </p>
         )}
       </section>
+
+      {usuales.length > 0 && (
+        <section class="grupo">
+          <p class="etiqueta">Frecuentes</p>
+          <div class="fichas">
+            {usuales.map((f) => (
+              <button
+                type="button"
+                key={`${f.tipo}|${f.monto}|${f.nota}|${f.categoriaId}|${f.cuentaId}`}
+                class="ficha ficha-frecuente"
+                onClick={() => usarFrecuente(f)}
+              >
+                {f.nota || (f.categoriaId ? nombreCategoria.get(f.categoriaId) : '') || 'Sin nombre'} · {formatearPesos(f.monto)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Teclado
         alPulsar={(t) => {
@@ -219,6 +252,14 @@ function BarraSuperior({ tipo, alCambiar }: { tipo?: TipoMovimiento; alCambiar?:
             Ingreso
           </button>
         </div>
+      )}
+      {tipo && (
+        <button class="icono-boton" aria-label="Decir o escribir el movimiento" onClick={() => irA('rapido')}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
       )}
     </header>
   );

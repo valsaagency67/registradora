@@ -9,6 +9,8 @@ describe('rutaDesdeHash', () => {
     expect(rutaDesdeHash('#/cuentas')).toBe('cuentas');
     expect(rutaDesdeHash('#/resumen')).toBe('resumen');
     expect(rutaDesdeHash('#/importar')).toBe('importar');
+    expect(rutaDesdeHash('#/rapido')).toBe('rapido');
+    expect(rutaDesdeHash('#/wallet')).toBe('wallet');
   });
 
   it('va a Inicio si la dirección está vacía o no existe', () => {

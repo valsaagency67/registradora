@@ -104,6 +104,7 @@ export function Ajustes() {
           opciones={[
             ['inicio', 'Inicio'],
             ['agregar', 'Agregar'],
+            ['rapido', 'Decir'],
           ]}
           valor={inicial}
           alCambiar={(p) => {

@@ -8,7 +8,7 @@
 import { PALETA_POR_DEFECTO, esPaletaId, type PaletaId } from './paletas';
 
 export type Tema = 'sistema' | 'claro' | 'oscuro';
-export type PantallaInicial = 'inicio' | 'agregar';
+export type PantallaInicial = 'inicio' | 'agregar' | 'rapido';
 
 const CLAVE_TEMA = 'registradora.tema';
 const CLAVE_PALETA = 'registradora.paleta';
@@ -62,7 +62,8 @@ export function guardarPaleta(paleta: PaletaId): void {
 }
 
 export function leerPantallaInicial(): PantallaInicial {
-  return leer(CLAVE_INICIAL) === 'agregar' ? 'agregar' : 'inicio';
+  const v = leer(CLAVE_INICIAL);
+  return v === 'agregar' || v === 'rapido' ? v : 'inicio';
 }
 
 export function guardarPantallaInicial(p: PantallaInicial): void {

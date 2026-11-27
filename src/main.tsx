@@ -13,9 +13,10 @@ import './estilos.css';
 iniciarApariencia();
 
 // En iPhone no existen los atajos del ícono; por eso puedes elegir en Ajustes
-// que la app abra directamente en "Agregar".
-if ((window.location.hash === '' || window.location.hash === '#/') && leerPantallaInicial() === 'agregar') {
-  window.location.replace('#/agregar');
+// que la app abra directamente en "Agregar" o en "Decir".
+if (window.location.hash === '' || window.location.hash === '#/') {
+  const inicial = leerPantallaInicial();
+  if (inicial !== 'inicio') window.location.replace(`#/${inicial}`);
 }
 
 render(<App />, document.getElementById('app')!);

@@ -67,11 +67,11 @@ export function detectarOrdenFecha(textos: string[]): OrdenFecha {
 }
 
 /**
- * Lee un monto escrito a la colombiana o a la gringa y lo pasa a pesos enteros:
- * "$ 1.234.567", "1.234.567,89", "1,234,567.89", "-50.000", "(50.000)", "50.000-", "COP 50000".
+ * Lee un monto escrito a la colombiana o a la gringa SIN redondear (conserva los centavos):
+ * "268.720,48" → 268720.48. Sirve para verificar totales; para guardar se usa `leerMonto`.
  * Devuelve el valor CON signo (negativo si tiene "-" o paréntesis), o null si no es un monto.
  */
-export function leerMonto(texto: string): Pesos | null {
+export function leerMontoExacto(texto: string): number | null {
   let s = texto.trim();
   if (s === '') return null;
   let negativo = false;
@@ -122,7 +122,16 @@ export function leerMonto(texto: string): Pesos | null {
 
   const valor = Number(decimal ? `${entero}.${decimal}` : entero);
   if (!Number.isFinite(valor)) return null;
-  return aPesos(negativo ? -valor : valor);
+  return negativo ? -valor : valor;
+}
+
+/**
+ * Lee un monto y lo pasa a pesos enteros (los centavos se redondean):
+ * "$ 1.234.567", "1.234.567,89", "1,234,567.89", "-50.000", "(50.000)", "50.000-", "COP 50000".
+ */
+export function leerMonto(texto: string): Pesos | null {
+  const exacto = leerMontoExacto(texto);
+  return exacto === null ? null : aPesos(exacto);
 }
 
 // ============================================================
@@ -148,15 +157,19 @@ export function detectarColumnas(encabezados: string[]): Mapeo {
     const i = nombres.findIndex((n) => patron.test(n) && !(excluir && excluir.test(n)));
     return i >= 0 ? i : null;
   };
-  const debito = buscar(/\b(debito|debitos|cargo|cargos|retiro|retiros|egreso|egresos|salida|salidas|debit)\b/);
+  const debito = buscar(/\b(debito|debitos|cargo|cargos|retiro|retiros|egreso|egresos|salida|salidas|gasto|gastos|debit)\b/);
   const credito = buscar(/\b(credito|creditos|abono|abonos|deposito|depositos|ingreso|ingresos|entrada|entradas|credit)\b/);
   const dosColumnas = debito !== null && credito !== null && debito !== credito;
+  const valor = dosColumnas ? null : buscar(/\b(valor|monto|importe|amount|total)\b/, /\b(saldo|balance)\b/);
+  // Si no hay columna de valor pero sí UNA de gastos (o de ingresos), se usa sola:
+  // así llegan los archivos del Atajo de Wallet ("Fecha;Gasto;Comercio").
+  const unaSola = !dosColumnas && valor === null;
   return {
     fecha: buscar(/\b(fecha|date|dia)\b/, /\b(valor|vencimiento|corte)\b/) ?? buscar(/\b(fecha|date)\b/),
     descripcion: buscar(/\b(descripcion|detalle|concepto|comercio|establecimiento|referencia|movimiento|description|memo|glosa|transaccion)\b/),
-    valor: dosColumnas ? null : buscar(/\b(valor|monto|importe|amount|total)\b/, /\b(saldo|balance)\b/),
-    debito: dosColumnas ? debito : null,
-    credito: dosColumnas ? credito : null,
+    valor,
+    debito: dosColumnas || unaSola ? debito : null,
+    credito: dosColumnas || unaSola ? credito : null,
   };
 }
 
@@ -167,9 +180,29 @@ export function tieneEncabezado(tabla: string[][]): boolean {
   return !primera.some((c) => leerFecha(c) !== null || (leerMonto(c) !== null && /\d/.test(c)));
 }
 
-/** ¿El mapeo alcanza para importar? (hay fecha, algo que describa y un valor). */
+/** ¿El mapeo alcanza para importar? (hay fecha y algún valor: uno solo, o débito y/o crédito). */
 export function mapeoCompleto(m: Mapeo): boolean {
-  return m.fecha !== null && (m.valor !== null || (m.debito !== null && m.credito !== null));
+  return m.fecha !== null && (m.valor !== null || m.debito !== null || m.credito !== null);
+}
+
+/**
+ * Junta varios archivos del mismo formato en una sola tabla (el Atajo de Wallet
+ * guarda un archivito por pago). Si empiezan con los mismos títulos, se dejan
+ * una sola vez.
+ */
+export function unirTablas(tablas: string[][][]): string[][] {
+  const con = tablas.filter((t) => t.length > 0);
+  if (con.length === 0) return [];
+  const clave = (fila: string[]) => fila.map((c) => c.toLowerCase().trim()).join('\u0001');
+  const titulos = tieneEncabezado(con[0]) ? clave(con[0][0]) : null;
+  const resultado: string[][] = [];
+  con.forEach((t, k) =>
+    t.forEach((fila, i) => {
+      if (titulos !== null && k > 0 && i === 0 && clave(fila) === titulos) return;
+      resultado.push(fila);
+    }),
+  );
+  return resultado;
 }
 
 // ============================================================
@@ -184,6 +217,10 @@ export interface FilaCruda {
   tipo: TipoMovimiento;
   /** true si no se pudo saber con seguridad si era gasto o ingreso. */
   incierto?: boolean;
+  /** El monto con centavos, tal como venía (para verificar que los totales cuadren). */
+  exacto?: number;
+  /** Algo que conviene saber de este movimiento (por ejemplo, "Pago de tarjeta"). */
+  aviso?: string;
 }
 
 export interface Omitida {
@@ -227,9 +264,9 @@ export function filasDesdeTabla(tabla: string[][], opciones: OpcionesTabla): { f
 
     let monto: Pesos;
     let tipo: TipoMovimiento;
-    if (mapeo.debito !== null && mapeo.credito !== null) {
-      const d = Math.abs(leerMonto(fila[mapeo.debito] ?? '') ?? 0);
-      const c = Math.abs(leerMonto(fila[mapeo.credito] ?? '') ?? 0);
+    if (mapeo.debito !== null || mapeo.credito !== null) {
+      const d = mapeo.debito === null ? 0 : Math.abs(leerMonto(fila[mapeo.debito] ?? '') ?? 0);
+      const c = mapeo.credito === null ? 0 : Math.abs(leerMonto(fila[mapeo.credito] ?? '') ?? 0);
       if (d > 0 && c === 0) [monto, tipo] = [d, 'gasto'];
       else if (c > 0 && d === 0) [monto, tipo] = [c, 'ingreso'];
       else {
@@ -262,8 +299,20 @@ export function filasDesdeTabla(tabla: string[][], opciones: OpcionesTabla): { f
 const PALABRAS_GASTO = /\b(compra|compraste|pago|pagaste|pagos|retiro|retiraste|envio|enviaste|envi[oó]|transferiste|transferencia enviada|debito|cobro|cargo|avance|giraste|giro)\b/;
 const PALABRAS_INGRESO = /\b(recibiste|recibi[oó]|recibido|recibida|abono|abonaron|abonado|deposito|depositaron|consignacion|consignaron|te llego|te llegaron|ingreso|devolucion|reembolso|te enviaron|te transfirieron)\b/;
 
-const REGEX_MONTO_TEXTO = /(?:\$|cop)\s*(\d[\d.,]*\d|\d)|\b(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)\b/i;
-const REGEX_FECHA_TEXTO = /\b(\d{4}-\d{2}-\d{2})\b|\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b|\b(\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+de\s+\d{4})?)/i;
+const MES_NOMBRE = 'ene|feb|mar|abr|may|jun|jul|ago|sep|sept|set|oct|nov|dic';
+
+/** Un monto en un texto: con signo opcional ("-$100.000,00", "+$400.000,00"), con "$"/"COP", o con separador de miles. */
+const REGEX_MONTO_TEXTO = /([+\-−]\s*)?(?:(?:\$|cop)\s*(\d[\d.,]*\d|\d)|\b(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?)\b)/i;
+const REGEX_FECHA_TEXTO = new RegExp(
+  `\\b(\\d{4}-\\d{2}-\\d{2})\\b|\\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\b|\\b(\\d{1,2}\\s+(?:de\\s+)?(?:${MES_NOMBRE})[a-záéíóú]*\\.?(?:\\s+(?:de\\s+)?\\d{4})?)`,
+  'i',
+);
+/** Una línea que EMPIEZA con una fecha: "13 oct Enviaste a Luis -$10.000,00" o "27/11/2026 JUMBO 85.000". */
+const REGEX_LINEA_CON_FECHA = new RegExp(
+  `^(?:(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})|(\\d{1,2})\\s+(?:de\\s+)?((?:${MES_NOMBRE})[a-záéíóú]*)\\.?(?:\\s+(?:de\\s+)?(\\d{4}))?)\\s+(.+)$`,
+  'i',
+);
+const REGEX_PAGO_TARJETA = /pagaste (tu|la) tarjeta|pago (de )?(la |tu )?tarjeta|pago tc\b/i;
 
 function adivinarTipo(texto: string): { tipo: TipoMovimiento; incierto: boolean } {
   const t = quitarTildes(texto.toLowerCase());
@@ -274,40 +323,163 @@ function adivinarTipo(texto: string): { tipo: TipoMovimiento; incierto: boolean 
   return { tipo: 'gasto', incierto: true };
 }
 
+interface MontoEnTexto {
+  /** Con centavos, siempre positivo. */
+  exacto: number;
+  signo: '+' | '-' | null;
+  /** El pedazo de texto que era el monto (para quitarlo de la descripción). */
+  texto: string;
+}
+
+function montoEnTexto(texto: string): MontoEnTexto | null {
+  const m = texto.match(REGEX_MONTO_TEXTO);
+  if (!m) return null;
+  const valor = leerMontoExacto(m[2] ?? m[3]);
+  if (valor === null || valor === 0) return null;
+  const signo = m[1] ? (m[1].trim().startsWith('+') ? '+' : '-') : null;
+  return { exacto: Math.abs(valor), signo, texto: m[0] };
+}
+
+const redondear2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Año del extracto: el que aparece junto a un mes ("OCT 2026"), o el primer año suelto, o el actual. */
+function anioDelExtracto(texto: string, hoy: string): number {
+  const conMes = texto.match(new RegExp(`(?:${MES_NOMBRE})[a-záéíóú]*\\.?\\s+(?:de\\s+)?(20\\d{2})`, 'i'));
+  if (conMes) return Number(conMes[1]);
+  const suelto = texto.match(/\b(20\d{2})\b/);
+  return suelto ? Number(suelto[1]) : Number(hoy.slice(0, 4));
+}
+
+/** Fecha de una línea: completa, o "13 oct" con el año del extracto (si cae en el futuro, es del año anterior). */
+function fechaDeLinea(m: RegExpMatchArray, anioPorDefecto: number, hoy: string): string | null {
+  if (m[1]) return leerFecha(m[1], detectarOrdenFecha([m[1]]));
+  const mes = MESES[quitarTildes(m[3].toLowerCase())];
+  if (!mes) return null;
+  const dia = Number(m[2]);
+  if (m[4]) return armarFecha(Number(m[4]), mes, dia);
+  const f = armarFecha(anioPorDefecto, mes, dia);
+  return f && f > hoy ? armarFecha(anioPorDefecto - 1, mes, dia) : f;
+}
+
+export interface VerificacionExtracto {
+  /** Lo que el extracto dice que entró y salió, contra lo que se leyó (con centavos). */
+  entra: { declarado: number | null; leido: number };
+  sale: { declarado: number | null; leido: number };
+  /** true si cuadra al centavo; false si no; null si el extracto no trae totales. */
+  cuadra: boolean | null;
+}
+
+export interface LecturaTexto {
+  filas: FilaCruda[];
+  /** Mensajes sin monto que se dejaron por fuera. */
+  omitidos: number;
+  /** "extracto": líneas con fecha (se ignoran los resúmenes); "mensajes": SMS o notificaciones sueltos. */
+  modo: 'extracto' | 'mensajes';
+  verificacion: VerificacionExtracto | null;
+}
+
 /**
- * Lee texto pegado: uno o varios SMS, notificaciones o líneas de un extracto.
- * Cada mensaje (separado por línea en blanco, o cada línea si todas traen un
- * monto) se vuelve un movimiento. Si no trae fecha, se usa hoy. El tipo se
- * adivina por palabras ("compraste", "recibiste"); si no hay pistas queda
- * marcado como incierto para que lo confirmes tú.
+ * Lee texto pegado: SMS, notificaciones, o un extracto completo copiado del correo.
+ *
+ * - Extracto: si hay líneas que empiezan con fecha ("13 oct ... -$10.000,00"), solo
+ *   esas son movimientos; saldos, rendimientos y cabeceras se ignoran. El signo
+ *   (+/−) dice si entró o salió, y si el extracto trae "Lo que entró / salió" se
+ *   verifica que lo leído cuadre con eso, al centavo.
+ * - Mensajes: cada mensaje (separado por línea en blanco, o cada línea si todas
+ *   traen monto) es un movimiento. El tipo sale del signo o de palabras
+ *   ("compraste", "recibiste"); si no hay pistas queda marcado como incierto.
+ * Si no hay fecha, se usa hoy.
  */
-export function filasDesdeTexto(texto: string, hoy: string): { filas: FilaCruda[]; omitidos: number } {
+export function filasDesdeTexto(texto: string, hoy: string): LecturaTexto {
+  const lineas = texto.split('\n').map((l) => l.trim()).filter(Boolean);
+
+  // ---------- Modo extracto ----------
+  const conFecha = lineas
+    .map((l) => ({ l, m: l.match(REGEX_LINEA_CON_FECHA) }))
+    .filter((x): x is { l: string; m: RegExpMatchArray } => x.m !== null && montoEnTexto(x.m[5]) !== null);
+  const palabraExtracto = /\b(extracto|movimientos|periodo)\b/.test(quitarTildes(texto.toLowerCase()));
+  if (conFecha.length >= 2 || (conFecha.length === 1 && palabraExtracto && lineas.length > 3)) {
+    const anio = anioDelExtracto(texto, hoy);
+    const filas: FilaCruda[] = [];
+    for (const { m } of conFecha) {
+      const fecha = fechaDeLinea(m, anio, hoy);
+      const resto = m[5];
+      const monto = montoEnTexto(resto);
+      if (!fecha || !monto) continue;
+      const descripcion = limpiarTexto(resto.replace(monto.texto, ' ')).replace(/[\s\-–,.:;]+$/, '').slice(0, 140) || '(sin descripción)';
+      const { tipo, incierto } = monto.signo ? { tipo: monto.signo === '+' ? ('ingreso' as const) : ('gasto' as const), incierto: false } : adivinarTipo(resto);
+      const fila: FilaCruda = { fecha: fecha > hoy ? hoy : fecha, descripcion, monto: aPesos(monto.exacto), tipo, incierto, exacto: monto.exacto };
+      if (REGEX_PAGO_TARJETA.test(descripcion)) fila.aviso = 'Pago de tarjeta';
+      filas.push(fila);
+    }
+
+    // ¿Cuadra con los totales que dice el extracto? ("Lo que entró a tu cuenta", "Lo que salió de tu cuenta")
+    const declarado = (patron: RegExp): number | null => {
+      for (const l of lineas) {
+        if (!patron.test(quitarTildes(l.toLowerCase()))) continue;
+        const m = montoEnTexto(l);
+        if (m) return m.exacto;
+        if (/\$\s*0([.,]0+)?\b/.test(l)) return 0;
+      }
+      return null;
+    };
+    const entraDec = declarado(/^lo que entro\b/);
+    const saleDec = declarado(/^lo que salio\b/);
+    const suma = (t: TipoMovimiento) => redondear2(filas.filter((f) => f.tipo === t).reduce((s, f) => s + (f.exacto ?? f.monto), 0));
+    const entraLeido = suma('ingreso');
+    const saleLeido = suma('gasto');
+    const verificacion: VerificacionExtracto | null =
+      entraDec === null && saleDec === null
+        ? null
+        : {
+            entra: { declarado: entraDec, leido: entraLeido },
+            sale: { declarado: saleDec, leido: saleLeido },
+            cuadra:
+              (entraDec === null || Math.abs(entraDec - entraLeido) < 0.005) && (saleDec === null || Math.abs(saleDec - saleLeido) < 0.005),
+          };
+    return { filas, omitidos: 0, modo: 'extracto', verificacion };
+  }
+
+  // ---------- Modo mensajes ----------
   const traeMonto = (s: string) => REGEX_MONTO_TEXTO.test(s);
   const bloques: string[] = [];
   for (const grupo of texto.split(/\n\s*\n/)) {
-    const lineas = grupo.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lineas.length === 0) continue;
-    if (lineas.length > 1 && lineas.every(traeMonto)) bloques.push(...lineas);
-    else bloques.push(lineas.join(' '));
+    const ls = grupo.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (ls.length === 0) continue;
+    if (ls.length > 1 && ls.every(traeMonto)) bloques.push(...ls);
+    else bloques.push(ls.join(' '));
   }
 
   const filas: FilaCruda[] = [];
   let omitidos = 0;
   for (const bloque of bloques) {
-    const m = bloque.match(REGEX_MONTO_TEXTO);
-    const monto = m ? leerMonto(m[1] ?? m[2]) : null;
-    if (monto === null || monto === 0) {
+    const monto = montoEnTexto(bloque);
+    if (!monto) {
       omitidos++;
       continue;
     }
     const f = bloque.match(REGEX_FECHA_TEXTO);
-    const orden = detectarOrdenFecha(f ? [f[0]] : []);
-    let fecha = f ? leerFecha(f[0], orden) : null;
+    let fecha: string | null = null;
+    if (f) {
+      const completa = leerFecha(f[0], detectarOrdenFecha([f[0]]));
+      if (completa) fecha = completa;
+      else {
+        const corta = f[0].match(/^(\d{1,2})\s+(?:de\s+)?([a-záéíóú]+)\.?$/i);
+        const mes = corta ? MESES[quitarTildes(corta[2].toLowerCase())] : undefined;
+        if (corta && mes) {
+          const anio = Number(hoy.slice(0, 4));
+          const candidata = armarFecha(anio, mes, Number(corta[1]));
+          fecha = candidata && candidata > hoy ? armarFecha(anio - 1, mes, Number(corta[1])) : candidata;
+        }
+      }
+    }
     if (!fecha || fecha > hoy) fecha = hoy;
-    const { tipo, incierto } = adivinarTipo(bloque);
-    filas.push({ fecha, descripcion: limpiarTexto(bloque).slice(0, 140), monto: Math.abs(monto), tipo, incierto });
+    const { tipo, incierto } = monto.signo ? { tipo: monto.signo === '+' ? ('ingreso' as const) : ('gasto' as const), incierto: false } : adivinarTipo(bloque);
+    const fila: FilaCruda = { fecha, descripcion: limpiarTexto(bloque).slice(0, 140), monto: aPesos(monto.exacto), tipo, incierto, exacto: monto.exacto };
+    if (REGEX_PAGO_TARJETA.test(bloque)) fila.aviso = 'Pago de tarjeta';
+    filas.push(fila);
   }
-  return { filas, omitidos };
+  return { filas, omitidos, modo: 'mensajes', verificacion: null };
 }
 
 // ============================================================
@@ -343,16 +515,21 @@ export interface FilaRevision extends FilaCruda {
 
 /** Reglas de palabras → categoría (solo gastos). Los ids son los de las categorías iniciales. */
 const REGLAS_CATEGORIA: { categoriaId: string; patron: RegExp }[] = [
-  { categoriaId: 'cat-comida', patron: /\b(rappi|domicilio|restaurante|restaurant|almuerzo|cena|desayuno|cafe|cafeteria|panaderia|pizza|burger|kfc|mcdonald|frisby|crepes|exito|jumbo|carulla|olimpica|d1|ara|surtimax|alkosto|makro|pricesmart|supermercado|tienda|ifood|corrientazo|helado)\b/ },
-  { categoriaId: 'cat-transporte', patron: /\b(uber|didi|cabify|indriver|beat|taxi|transmilenio|sitp|tullave|metro|mio|gasolina|terpel|primax|texaco|esso|peaje|parqueadero|parking|bus)\b/ },
-  { categoriaId: 'cat-software', patron: /\b(adobe|notion|openai|chatgpt|github|canva|zoom|slack|aws|amazon web|google workspace|google cloud|hostinger|godaddy|namecheap|vercel|figma|dropbox|microsoft|office 365|claude|anthropic|zapier|make com|n8n|hosting|dominio)\b/ },
+  { categoriaId: 'cat-comida', patron: /\b(rappi|domicilio|restaurante|restaurant|almuerzo|cena|desayuno|cafe|cafeteria|panaderia|pizza|burger|kfc|mcdonald|frisby|crepes|exito|jumbo|carulla|olimpica|d1|ara|surtimax|alkosto|makro|pricesmart|supermercado|tienda|ifood|corrientazo|helado|mercado|comida|comidas|almuerzos|tinto|empanada|empanadas|arepa|arepas|fruta|frutas|verdura|verduras|carne|pollo|pan|leche|huevos|hamburguesa|sushi|snack|snacks|galletas|gaseosa|desayunos|cenas|domicilios|onces)\b/ },
+  { categoriaId: 'cat-transporte', patron: /\b(uber|didi|cabify|indriver|beat|taxi|transmilenio|sitp|tullave|metro|mio|gasolina|terpel|primax|texaco|esso|peaje|parqueadero|parking|bus|pasaje|pasajes|moto|tanqueada|tanquear|lavada)\b/ },
+  { categoriaId: 'cat-software', patron: /\b(adobe|notion|openai|chatgpt|github|canva|zoom|slack|aws|amazon web|google workspace|google cloud|hostinger|godaddy|namecheap|vercel|figma|dropbox|microsoft|office 365|claude|anthropic|zapier|make com|n8n|hosting|dominio|suscripcion|licencia)\b/ },
   { categoriaId: 'cat-publicidad', patron: /\b(facebook ads|fb ads|meta ads|google ads|tiktok ads|publicidad|linkedin ads|instagram ads|pauta)\b/ },
-  { categoriaId: 'cat-servicios', patron: /\b(claro|movistar|tigo|wom|etb|epm|codensa|enel|vanti|gas natural|acueducto|aseo|energia|internet|celular|recarga|emcali|air e|celsia|une)\b/ },
+  { categoriaId: 'cat-servicios', patron: /\b(claro|movistar|tigo|wom|etb|epm|codensa|enel|vanti|gas natural|acueducto|aseo|energia|internet|celular|recarga|emcali|air e|celsia|une|luz|datos|plan de datos|agua potable)\b/ },
   { categoriaId: 'cat-vivienda', patron: /\b(arriendo|alquiler|administracion|predial|hipoteca|inmobiliaria)\b/ },
   { categoriaId: 'cat-impuestos', patron: /\b(dian|impuesto|impuestos|iva|renta|retefuente|reteica|ica|4x1000|gmf)\b/ },
-  { categoriaId: 'cat-salud', patron: /\b(drogueria|farmacia|farmatodo|cruz verde|la rebaja|eps|medico|clinica|hospital|odontologo|laboratorio|salud|colsanitas|sura)\b/ },
-  { categoriaId: 'cat-ocio', patron: /\b(netflix|spotify|youtube|disney|hbo|max|prime video|amazon prime|apple tv|cine|cinemark|procinal|royal films|bar|discoteca|concierto|boleta|tuboleta|steam|playstation|xbox)\b/ },
+  { categoriaId: 'cat-salud', patron: /\b(drogueria|farmacia|farmatodo|cruz verde|la rebaja|eps|medico|clinica|hospital|odontologo|laboratorio|salud|colsanitas|sura|medicina|medicinas|medicamentos|cita medica|dentista|optometra|gafas|examenes)\b/ },
+  { categoriaId: 'cat-ocio', patron: /\b(netflix|spotify|youtube|disney|hbo|max|prime video|amazon prime|apple tv|cine|cinemark|procinal|royal films|bar|discoteca|concierto|boleta|tuboleta|steam|playstation|xbox|cerveza|cervezas|trago|tragos|rumba|fiesta|salida|videojuego|videojuegos|pelicula)\b/ },
   { categoriaId: 'cat-intereses', patron: /\b(interes|intereses|cuota de manejo|comision|comisiones|cuota manejo|seguro deudores)\b/ },
+];
+
+/** Reglas de palabras → categoría para ingresos. */
+const REGLAS_INGRESO: { categoriaId: string; patron: RegExp }[] = [
+  { categoriaId: 'cat-clientes', patron: /\b(cliente|clientes|proyecto|proyectos|anticipo|anticipos|factura|facturas|honorarios|mensualidad|retainer|consultoria|saldo del proyecto)\b/ },
 ];
 
 /**
@@ -372,9 +549,8 @@ export function sugerirCategoria(
   const previo = historial.find((m) => m.categoriaId && m.tipo === tipo && m.nota !== '' && normalizarDescripcion(m.nota) === norm);
   if (previo?.categoriaId && valida(previo.categoriaId)) return previo.categoriaId;
 
-  if (tipo === 'gasto') {
-    for (const regla of REGLAS_CATEGORIA) if (regla.patron.test(norm) && valida(regla.categoriaId)) return regla.categoriaId;
-  }
+  const reglas = tipo === 'gasto' ? REGLAS_CATEGORIA : REGLAS_INGRESO;
+  for (const regla of reglas) if (regla.patron.test(norm) && valida(regla.categoriaId)) return regla.categoriaId;
   return null;
 }
 

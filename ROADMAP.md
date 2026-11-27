@@ -10,15 +10,15 @@ Lo ya hecho, lo que sigue y lo que decidimos. Se actualiza etapa por etapa.
   recordatorio de respaldo, modo privado (ocultar montos).
 
 - **Importar del banco (adelantada a pedido)** — CSV y texto pegado, con revisión, duplicados y deshacer.
+- **Captura rápida por voz y texto** — frases habladas, jerga colombiana, "borra el último", frecuentes.
+- **Extractos pegados y Wallet** — extracto de Nu (formato real), verificación de cuadre, varios archivos del Atajo de Wallet.
 - **Etapa 4 (adelantada a pedido)** — Resumen y gráficas: ahorro del mes, ingresos vs. gastos,
   gasto por categoría y saldo total por día.
 
 ## Siguiente
 
-- **Etapa 2B — Captura rápida** (lo que más se pidió):
-  - Un campo para escribir o dictar con el micrófono del teclado: `uber 18k`, `almuerzo 15 mil y bus 3 mil`.
-  - Categoría automática por palabras clave, que aprende de las correcciones.
-  - Gastos frecuentes en 2 toques.
+- **Pagos de tarjeta y transferencias entre cuentas (Etapa 3)** — hoy "Pagaste tu tarjeta" o "Recibiste de ti mismo" se cuentan
+  como gasto/ingreso; en la Etapa 3 pasan a ser movimientos entre cuentas y dejan de inflar los gastos.
 - **Etapas 3, 5 a 10** (según el plan inicial): transferencias y tarjeta, programados y recurrentes,
   crédito a cuotas, clientes, proyección a 6 meses, metas, Excel (.xlsx).
   - El resumen se completa con la proyección cuando existan los programados.
@@ -56,6 +56,10 @@ Decisiones:
   tercero receptor: decisión pendiente del dueño del proyecto.
 
 ## Pendiente de probar (en iPhone real)
+
+- **El micrófono dentro de la app instalada.** El botón de micrófono usa el dictado del navegador; en algunas versiones
+  de iOS no funciona en una app instalada. Si falla, el micrófono del teclado siempre funciona.
+- **El Atajo de Wallet.** La guía está en la app (Importar → Automático con Apple Wallet) pero no se pudo probar en un iPhone real.
 
 - **Atajo de iPhone → abrir la app.** Un Atajo con "Abrir URL" probablemente abre Safari y no la app
   instalada; y Safari guarda los datos aparte. De esa prueba depende cómo se hace la voz con Siri,

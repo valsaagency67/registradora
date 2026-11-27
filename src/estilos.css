@@ -1136,3 +1136,105 @@ select.campo {
 .titulo-seccion .etiqueta {
   white-space: nowrap;
 }
+
+/* ---------- Captura rápida (voz y texto) ---------- */
+
+.boton-decir {
+  margin: 0 0 14px;
+}
+
+.boton-mic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 132px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--marca);
+  color: var(--marca-texto);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.boton-mic.escuchando {
+  animation: latido 1.2s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    box-shadow: 0 0 0 10px var(--marca-suave);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-mic.escuchando {
+    animation: none;
+    box-shadow: 0 0 0 6px var(--marca-suave);
+  }
+}
+
+.lista-tarjetas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.tarjeta-captura-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.selector-chico {
+  flex: 1;
+  margin-top: 0;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tarjeta-captura .fichas {
+  margin-top: 12px;
+}
+
+.ficha-frecuente {
+  background: var(--marca-suave);
+  border-color: transparent;
+}
+
+/* ---------- Extractos, Wallet ---------- */
+
+.cuadra-ok {
+  margin: 10px 0 4px !important;
+  font-weight: 700;
+  color: var(--ingreso);
+}
+
+.viñetas {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+
+.viñetas li {
+  margin-bottom: 6px;
+}
+
+.bloque-codigo {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

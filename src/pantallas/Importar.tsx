@@ -25,9 +25,11 @@ import {
   sugerirCategoria,
   tieneEncabezado,
   totalesSeleccion,
+  unirTablas,
   type FilaCruda,
   type FilaRevision,
   type Mapeo,
+  type VerificacionExtracto,
 } from '../dominio/importar';
 import { decodificarTexto, leerCSV } from '../dominio/lectorCsv';
 import { saldosPorCuenta } from '../dominio/saldos';
@@ -46,6 +48,35 @@ function resumirOmitidas(motivos: string[]): string[] {
   const cuenta = new Map<string, number>();
   for (const m of motivos) cuenta.set(m, (cuenta.get(m) ?? 0) + 1);
   return [...cuenta].map(([m, n]) => `${n} ${n === 1 ? 'línea' : 'líneas'}: ${m}`);
+}
+
+/** Pesos con centavos solo si los tiene: 268720,48 → "$ 268.720,48". */
+const conCentavos = (n: number) => `$ ${n.toLocaleString('es-CO', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+
+/** ¿Lo que se leyó cuadra con los totales que dice el extracto? */
+function TarjetaCuadre({ v, hayCentavos }: { v: VerificacionExtracto; hayCentavos: boolean }) {
+  const fila = (nombre: string, x: { declarado: number | null; leido: number }) =>
+    x.declarado === null ? null : (
+      <div class="lectura">
+        <span>{nombre}</span>{' '}
+        <span class="numero">
+          {conCentavos(x.leido)} <span class="nota">de {conCentavos(x.declarado)}</span>
+        </span>
+      </div>
+    );
+  return (
+    <section class="tarjeta">
+      <p class="etiqueta">¿Cuadra con tu extracto?</p>
+      {fila('Entró', v.entra)}
+      {fila('Salió', v.sale)}
+      {v.cuadra ? (
+        <p class="cuadra-ok">✓ Cuadra al centavo con el extracto.</p>
+      ) : (
+        <p class="error">No cuadra: falta algún movimiento (¿copiaste todo el extracto?) o alguno se leyó mal. Revisa antes de importar.</p>
+      )}
+      {hayCentavos && <p class="nota">Al guardar, los centavos se redondean a pesos, así que tu saldo puede diferir en $1 del que ves en el banco.</p>}
+    </section>
+  );
 }
 
 /** Título con una ✕ para salir (esta pantalla no muestra la barra de navegación). */
@@ -75,6 +106,8 @@ export function Importar() {
   const [filas, setFilas] = useState<FilaRevision[]>([]);
   const [omitidas, setOmitidas] = useState<string[]>([]);
   const [origen, setOrigen] = useState('');
+  const [notaLectura, setNotaLectura] = useState('');
+  const [verificacion, setVerificacion] = useState<VerificacionExtracto | null>(null);
   const [mantenerSaldo, setMantenerSaldo] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -109,7 +142,7 @@ export function Importar() {
   }
 
   /** Arma la lista para revisar a partir de filas crudas (de un archivo o de texto). */
-  function mostrarRevision(crudas: FilaCruda[], notasOmitidas: string[], desde: string) {
+  function mostrarRevision(crudas: FilaCruda[], notasOmitidas: string[], desde: string, extra?: { nota?: string; verificacion?: VerificacionExtracto | null }) {
     if (crudas.length === 0) {
       setError('No encontré movimientos con ese formato.');
       return false;
@@ -121,6 +154,8 @@ export function Importar() {
     const preparadas = prepararFilas(crudas, cuenta.id, movimientos, categorias);
     setFilas(preparadas);
     setOmitidas(notasOmitidas);
+    setNotaLectura(extra?.nota ?? '');
+    setVerificacion(extra?.verificacion ?? null);
     setOrigen(desde);
     // Si la cuenta aún no tiene movimientos, casi seguro el saldo ya incluía lo que se importa.
     setMantenerSaldo(movimientos.some((m) => m.cuentaId === cuenta.id) ? false : true);
@@ -137,31 +172,36 @@ export function Importar() {
 
   async function alElegirArchivo(e: Event) {
     const entrada = e.currentTarget as HTMLInputElement;
-    const archivo = entrada.files?.[0];
+    const archivos = Array.from(entrada.files ?? []);
     entrada.value = '';
     setError('');
-    if (!archivo) return;
+    if (archivos.length === 0) return;
 
-    const nombre = archivo.name.toLowerCase();
-    if (/\.(xlsx|xls|ods)$/.test(nombre)) {
-      return setError('Ese archivo es de Excel. Ábrelo y guárdalo como CSV (Archivo → Guardar como → CSV), o descarga el CSV desde tu banco.');
+    for (const archivo of archivos) {
+      const nombre = archivo.name.toLowerCase();
+      if (/\.(xlsx|xls|ods)$/.test(nombre)) {
+        return setError('Ese archivo es de Excel. Ábrelo y guárdalo como CSV (Archivo → Guardar como → CSV), o descarga el CSV desde tu banco.');
+      }
+      if (nombre.endsWith('.pdf')) {
+        return setError('Los PDF todavía no se leen directamente. Abre el PDF, copia las líneas de los movimientos y pégalas en el cuadro de abajo.');
+      }
     }
-    if (nombre.endsWith('.pdf')) {
-      return setError('Los PDF todavía no se leen directamente. Abre el PDF, copia las líneas de los movimientos y pégalas en el cuadro de abajo.');
-    }
-    if (archivo.size > MAXIMO_ARCHIVO) return setError('El archivo es demasiado grande (máximo 5 MB).');
+    if (archivos.length > 500) return setError('Son demasiados archivos de una vez (máximo 500).');
+    if (archivos.reduce((suma, a) => suma + a.size, 0) > MAXIMO_ARCHIVO) return setError('Los archivos son demasiado grandes (máximo 5 MB en total).');
 
     setOcupado(true);
     try {
-      const t = leerCSV(decodificarTexto(await archivo.arrayBuffer()));
-      if (t.length === 0) return setError('El archivo está vacío.');
+      const tablas = await Promise.all(archivos.map(async (a) => leerCSV(decodificarTexto(await a.arrayBuffer()))));
+      const t = unirTablas(tablas);
+      if (t.length === 0) return setError(archivos.length === 1 ? 'El archivo está vacío.' : 'Los archivos están vacíos.');
       const encabezado = tieneEncabezado(t);
       const detectado = encabezado ? detectarColumnas(t[0]) : MAPEO_VACIO;
+      const nombre = archivos.length === 1 ? `el archivo ${archivos[0].name}` : `${archivos.length} archivos`;
       setTabla(t);
       setConEncabezado(encabezado);
       setMapeo(detectado);
       setPositivos(false);
-      if (encabezado && mapeoCompleto(detectado)) armarDesdeTabla(t, detectado, true, false, `el archivo ${archivo.name}`);
+      if (encabezado && mapeoCompleto(detectado)) armarDesdeTabla(t, detectado, true, false, nombre);
       else setPaso('columnas');
     } catch {
       setError('No se pudo leer el archivo.');
@@ -172,11 +212,20 @@ export function Importar() {
 
   function leerTextoPegado() {
     setError('');
-    const { filas: crudas, omitidos } = filasDesdeTexto(texto, hoy);
-    if (crudas.length === 0) {
-      return setError('No encontré ningún monto en ese texto. Debe verse algo como "$50.000" o "50.000".');
+    const lectura = filasDesdeTexto(texto, hoy);
+    if (lectura.filas.length === 0) {
+      return setError('No encontré ningún movimiento en ese texto. Debe verse algo como "$50.000", o un extracto con líneas como "13 oct Enviaste a Luis -$10.000,00".');
     }
-    mostrarRevision(crudas, omitidos > 0 ? [`${omitidos} ${omitidos === 1 ? 'mensaje' : 'mensajes'} sin monto`] : [], 'el texto');
+    const extracto = lectura.modo === 'extracto';
+    mostrarRevision(
+      lectura.filas,
+      lectura.omitidos > 0 ? [`${lectura.omitidos} ${lectura.omitidos === 1 ? 'mensaje' : 'mensajes'} sin monto`] : [],
+      extracto ? 'el extracto' : 'el texto',
+      {
+        nota: extracto ? 'Leí solo las líneas con fecha y dejé por fuera los resúmenes de saldos y rendimientos.' : '',
+        verificacion: lectura.verificacion,
+      },
+    );
   }
 
   // ---------- Cambios en la revisión ----------
@@ -270,7 +319,8 @@ export function Importar() {
           <button class="boton" disabled={ocupado} onClick={() => selector.current?.click()}>
             {ocupado ? 'Leyendo…' : 'Elegir archivo'}
           </button>
-          <input ref={selector} type="file" accept=".csv,.txt,.tsv,text/csv,text/plain,.xlsx,.xls,.pdf" hidden onChange={alElegirArchivo} />
+          <input ref={selector} type="file" multiple accept=".csv,.txt,.tsv,text/csv,text/plain,.xlsx,.xls,.pdf" hidden onChange={alElegirArchivo} />
+          <p class="nota">Puedes elegir varios archivos a la vez.</p>
         </section>
 
         <section class="tarjeta">
@@ -288,6 +338,14 @@ export function Importar() {
           />
           <button class="boton-secundario" disabled={texto.trim() === ''} onClick={leerTextoPegado}>
             Leer el texto
+          </button>
+        </section>
+
+        <section class="tarjeta">
+          <p class="etiqueta">Automático con Apple Wallet</p>
+          <p class="nota">Cada pago con tu iPhone se anota solo, y luego los importas todos juntos.</p>
+          <button class="boton-secundario" onClick={() => irA('wallet')}>
+            Ver cómo activarlo
           </button>
         </section>
 
@@ -407,7 +465,9 @@ export function Importar() {
         Encontré <b>{filas.length}</b> {filas.length === 1 ? 'movimiento' : 'movimientos'} en {origen}, para la cuenta <b>{cuenta.nombre}</b>. Desmarca los que
         no quieras. Aún no se guarda nada.
       </p>
+      {notaLectura && <p class="nota">{notaLectura}</p>}
       {omitidas.length > 0 && <p class="nota">No usé: {omitidas.join('; ')}.</p>}
+      {verificacion && <TarjetaCuadre v={verificacion} hayCentavos={filas.some((f) => f.exacto !== undefined && !Number.isInteger(f.exacto))} />}
       {hayDuplicados && <p class="nota">Los que ya estaban registrados vienen desmarcados.</p>}
       {inciertas > 0 && (
         <p class="nota">
@@ -418,11 +478,11 @@ export function Importar() {
       <section class="tarjeta">
         <p class="etiqueta">Tu saldo en {cuenta.nombre}</p>
         <div class="lectura">
-          <span>Hoy</span>
+          <span>Hoy</span>{' '}
           <span class="numero lectura-valor">{formatearPesos(saldoHoy)}</span>
         </div>
         <div class="lectura">
-          <span>Después de importar</span>
+          <span>Después de importar</span>{' '}
           <span class="numero lectura-valor">{formatearPesos(saldoDespues)}</span>
         </div>
         <div class="selector" role="radiogroup" aria-label="Qué pasa con el saldo">
@@ -468,6 +528,7 @@ export function Importar() {
                 {f.duplicado === 'exacto' && <span class="insignia">Ya importado</span>}
                 {f.duplicado === 'posible' && <span class="insignia">Posible duplicado</span>}
                 {f.incierto && <span class="insignia">¿Gasto o ingreso?</span>}
+                {f.aviso && <span class="insignia">{f.aviso}</span>}
               </div>
               <div class="fila-imp-controles">
                 <select class="campo campo-corto" aria-label="Categoría" value={f.categoriaId ?? ''} onChange={(e) => elegirCategoria(i, e.currentTarget.value || null)}>
