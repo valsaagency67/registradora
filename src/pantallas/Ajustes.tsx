@@ -1,11 +1,16 @@
 /**
- * Ajustes: tema, pantalla al abrir y estado técnico de la app
+ * Ajustes: tema, color, pantalla al abrir y estado técnico de la app
  * (para comprobar en el celular que todo quedó bien instalado).
  */
 import { useEffect, useState } from 'preact/hooks';
+import { useEstado } from '../datos/usarEstado';
+import { aplicarApariencia } from '../ui/apariencia';
+import { PALETAS, type PaletaId } from '../ui/paletas';
 import {
+  guardarPaleta,
   guardarPantallaInicial,
   guardarTema,
+  leerPaleta,
   leerPantallaInicial,
   leerTema,
   type PantallaInicial,
@@ -16,7 +21,9 @@ import { estaInstalada, modoSinInternetActivo, pedirAlmacenamientoPersistente } 
 declare const __VERSION_APP__: string;
 
 export function Ajustes() {
+  const { guardadoSeguro } = useEstado();
   const [tema, setTema] = useState<Tema>(leerTema);
+  const [paleta, setPaleta] = useState<PaletaId>(leerPaleta);
   const [inicial, setInicial] = useState<PantallaInicial>(leerPantallaInicial);
   const [persistente, setPersistente] = useState<boolean | null>(null);
 
@@ -31,6 +38,28 @@ export function Ajustes() {
       </header>
 
       <section class="tarjeta">
+        <p class="etiqueta">Color</p>
+        <div class="muestras" role="radiogroup" aria-label="Color de la app">
+          {PALETAS.map((p) => (
+            <button
+              key={p.id}
+              role="radio"
+              aria-checked={p.id === paleta}
+              class={`muestra ${p.id === paleta ? 'elegida' : ''}`}
+              onClick={() => {
+                setPaleta(p.id);
+                guardarPaleta(p.id);
+                aplicarApariencia();
+              }}
+            >
+              <span class="muestra-color" style={{ background: p.claro.marca }} aria-hidden="true" />
+              {p.nombre}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section class="tarjeta">
         <p class="etiqueta">Tema</p>
         <Selector
           opciones={[
@@ -42,6 +71,7 @@ export function Ajustes() {
           alCambiar={(t) => {
             setTema(t);
             guardarTema(t);
+            aplicarApariencia();
           }}
         />
       </section>
@@ -67,6 +97,7 @@ export function Ajustes() {
         <ul class="estado">
           <Estado ok={estaInstalada()} si="Instalada en la pantalla de inicio" no="Abierta en el navegador (no instalada)" />
           <Estado ok={modoSinInternetActivo()} si="Funciona sin internet" no="Modo sin internet: se activa al recargar" />
+          <Estado ok={guardadoSeguro} si="Tus datos se guardan en este celular" no="Tus datos NO se están guardando" />
           <Estado
             ok={persistente}
             si="Datos protegidos contra borrado automático"

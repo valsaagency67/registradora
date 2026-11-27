@@ -1,13 +1,17 @@
 /**
  * Estructura general: contenido de la pantalla actual + barra inferior.
  * La barra va abajo para alcanzarla con el pulgar usando una sola mano.
+ * En "Agregar" la barra se oculta para dejar sitio al teclado.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { irA, useRuta, type Ruta } from './ui/ruta';
-import { registrarModoSinInternet } from './ui/sistema';
-import { Inicio } from './pantallas/Inicio';
+import { AvisoEnPantalla } from './componentes/Aviso';
 import { Agregar } from './pantallas/Agregar';
 import { Ajustes } from './pantallas/Ajustes';
+import { Cuentas } from './pantallas/Cuentas';
+import { Inicio } from './pantallas/Inicio';
+import { Movimientos } from './pantallas/Movimientos';
+import { irA, useRuta, type Ruta } from './ui/ruta';
+import { registrarModoSinInternet } from './ui/sistema';
 
 export function App() {
   const ruta = useRuta();
@@ -18,7 +22,7 @@ export function App() {
   }, []);
 
   return (
-    <div class="marco">
+    <div class={`marco ${ruta === 'agregar' ? 'sin-barra' : ''}`}>
       {aplicarActualizacion && (
         <button class="aviso-actualizacion" onClick={aplicarActualizacion}>
           Hay una versión nueva. Toca para actualizar.
@@ -28,28 +32,33 @@ export function App() {
       <main class="contenido">
         {ruta === 'inicio' && <Inicio />}
         {ruta === 'agregar' && <Agregar />}
+        {ruta === 'movimientos' && <Movimientos />}
+        {ruta === 'cuentas' && <Cuentas />}
         {ruta === 'ajustes' && <Ajustes />}
       </main>
 
-      <BarraInferior ruta={ruta} />
+      <AvisoEnPantalla />
+      {ruta !== 'agregar' && <BarraInferior ruta={ruta} />}
     </div>
   );
 }
 
 function BarraInferior({ ruta }: { ruta: Ruta }) {
+  const item = (destino: Ruta, icono: string, texto: string) => (
+    <button class={`barra-item ${ruta === destino ? 'activo' : ''}`} onClick={() => irA(destino)}>
+      <span aria-hidden="true">{icono}</span>
+      {texto}
+    </button>
+  );
   return (
     <nav class="barra" aria-label="Navegación principal">
-      <button class={`barra-item ${ruta === 'inicio' ? 'activo' : ''}`} onClick={() => irA('inicio')}>
-        <span aria-hidden="true">⌂</span>
-        Inicio
-      </button>
+      {item('inicio', '⌂', 'Inicio')}
+      {item('movimientos', '≡', 'Movimientos')}
       <button class="barra-agregar" onClick={() => irA('agregar')} aria-label="Agregar movimiento">
         +
       </button>
-      <button class={`barra-item ${ruta === 'ajustes' ? 'activo' : ''}`} onClick={() => irA('ajustes')}>
-        <span aria-hidden="true">⚙</span>
-        Ajustes
-      </button>
+      {item('cuentas', '▣', 'Cuentas')}
+      {item('ajustes', '⚙', 'Ajustes')}
     </nav>
   );
 }

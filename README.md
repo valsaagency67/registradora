@@ -21,10 +21,17 @@ para el atajo **Agregar gasto**.
 
 | Parte | Qué es | Dónde |
 |---|---|---|
-| Reglas del dinero | Cálculos puros, con pruebas | `src/dominio/` |
-| Pantallas | Preact (versión liviana de React) | `src/pantallas/`, `src/app.tsx` |
+| Reglas del dinero | Cálculos puros (calculadora, saldos, fechas), con pruebas | `src/dominio/` |
+| Datos en tu celular | IndexedDB, con acciones validadas | `src/datos/` |
+| Pantallas | Preact (versión liviana de React) | `src/pantallas/`, `src/componentes/`, `src/app.tsx` |
+| Colores y teclado | Paletas (Burdeos, Verde, Azul, Naranja, Grafito) y teclado con calculadora | `src/ui/` |
 | Modo sin internet | Service worker | `src/sw-plantilla.js` |
 | Publicación | GitHub Actions → GitHub Pages | `.github/workflows/publicar.yml` |
+
+## Tus datos
+
+Se guardan solo en el celular (IndexedDB). Hasta la etapa 2 no hay respaldo: si
+borras los datos del sitio en Safari/Chrome o pierdes el celular, se pierden.
 
 ## Para desarrolladores
 
@@ -38,7 +45,9 @@ npm run build   # versión final en dist/
 ## Estado
 
 - [x] Etapa 0: base instalable, sin internet, tema claro/oscuro
-- [ ] Etapa 1: cuentas, movimientos y calculadora
+- [x] Etapa 1: cuentas, gastos e ingresos, calculadora, colores
+  - La calculadora acepta `181.538+214.843+234000`, `(50k+20k)*2` y `1,2m`.
+  - Punto y coma son miles cuando van seguidos de 3 dígitos (`1.500` = 1500); con `k`/`m` son decimales (`1,2m`).
 - [ ] Etapa 2: respaldo JSON y exportar CSV
 - [ ] Etapa 3: transferencias y tarjeta de crédito
 - [ ] Etapas 4–10: resumen, programados, créditos, clientes, proyección, metas, Excel

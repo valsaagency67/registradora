@@ -1,16 +1,19 @@
 /**
- * Preferencias pequeñas de la pantalla (tema, pantalla de inicio).
+ * Preferencias pequeñas de la pantalla (tema, color, pantalla de inicio...).
  *
  * Se guardan en localStorage porque son comodidades: si se pierden, no pasa
- * nada grave. Tus movimientos y saldos NO van aquí; van en IndexedDB (etapa 1),
- * que es más robusto y entra en los respaldos.
+ * nada grave. Tus movimientos y saldos NO van aquí; van en IndexedDB
+ * (datos/almacen.ts) y entran en los respaldos.
  */
+import { PALETA_POR_DEFECTO, esPaletaId, type PaletaId } from './paletas';
 
 export type Tema = 'sistema' | 'claro' | 'oscuro';
 export type PantallaInicial = 'inicio' | 'agregar';
 
 const CLAVE_TEMA = 'registradora.tema';
+const CLAVE_PALETA = 'registradora.paleta';
 const CLAVE_INICIAL = 'registradora.pantallaInicial';
+const CLAVE_ULTIMA_CUENTA = 'registradora.ultimaCuenta';
 
 // Safari en modo privado puede lanzar error al usar localStorage: por eso
 // cada lectura/escritura va protegida y tiene un valor por defecto.
@@ -35,7 +38,6 @@ export function leerTema(): Tema {
   return v === 'claro' || v === 'oscuro' ? v : 'sistema';
 }
 
-/** Guarda el tema y lo aplica de inmediato a toda la app. */
 export function guardarTema(tema: Tema): void {
   escribir(CLAVE_TEMA, tema);
   aplicarTema(tema);
@@ -48,10 +50,28 @@ export function aplicarTema(tema: Tema): void {
   else raiz.dataset.tema = tema;
 }
 
+export function leerPaleta(): PaletaId {
+  const v = leer(CLAVE_PALETA);
+  return esPaletaId(v) ? v : PALETA_POR_DEFECTO;
+}
+
+export function guardarPaleta(paleta: PaletaId): void {
+  escribir(CLAVE_PALETA, paleta);
+}
+
 export function leerPantallaInicial(): PantallaInicial {
   return leer(CLAVE_INICIAL) === 'agregar' ? 'agregar' : 'inicio';
 }
 
 export function guardarPantallaInicial(p: PantallaInicial): void {
   escribir(CLAVE_INICIAL, p);
+}
+
+/** La cuenta que usaste por última vez: se propone de nuevo al agregar. */
+export function leerUltimaCuenta(): string | null {
+  return leer(CLAVE_ULTIMA_CUENTA);
+}
+
+export function guardarUltimaCuenta(id: string): void {
+  escribir(CLAVE_ULTIMA_CUENTA, id);
 }

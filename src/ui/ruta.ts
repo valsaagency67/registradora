@@ -2,17 +2,24 @@
  * Navegación mínima entre pantallas usando la parte "#/..." de la dirección.
  *
  * Por qué "#": funciona en GitHub Pages y sin internet sin configurar nada en
- * un servidor. Ejemplo: .../registradora/#/agregar abre la pantalla Agregar.
+ * un servidor. Ejemplo: .../registradora/#/agregar abre la pantalla Agregar,
+ * y .../#/agregar?tipo=ingreso la abre en modo ingreso (para atajos).
  */
 import { useEffect, useState } from 'preact/hooks';
 
-export type Ruta = 'inicio' | 'agregar' | 'ajustes';
+export type Ruta = 'inicio' | 'agregar' | 'movimientos' | 'cuentas' | 'ajustes';
 
-const RUTAS: Ruta[] = ['inicio', 'agregar', 'ajustes'];
+const RUTAS: Ruta[] = ['inicio', 'agregar', 'movimientos', 'cuentas', 'ajustes'];
 
 export function rutaDesdeHash(hash: string): Ruta {
   const nombre = hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   return (RUTAS as string[]).includes(nombre) ? (nombre as Ruta) : 'inicio';
+}
+
+/** Parámetros de la dirección: "#/agregar?tipo=ingreso" → { tipo: "ingreso" }. */
+export function parametrosDesdeHash(hash: string): URLSearchParams {
+  const i = hash.indexOf('?');
+  return new URLSearchParams(i >= 0 ? hash.slice(i + 1) : '');
 }
 
 export function irA(ruta: Ruta): void {

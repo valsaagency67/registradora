@@ -1,50 +1,37 @@
 /*
  * Estilos de Registradora.
- * Colores como "variables" (--algo) para cambiar entre tema claro y oscuro.
- * Por defecto sigue el modo del celular; data-tema="claro|oscuro" lo fuerza.
+ *
+ * Los colores son "variables" (--algo). Los valores reales los pone
+ * src/ui/apariencia.ts según el color y el tema que elijas en Ajustes.
+ * Los valores de aquí abajo son solo el respaldo para el primer instante,
+ * antes de que cargue el código (paleta Burdeos).
  */
 :root {
-  --fondo: #f6f5f1;
+  --fondo: #fbf6f6;
   --superficie: #ffffff;
-  --texto: #1b1d1b;
-  --texto-suave: #5c625d;
-  --borde: #e2e0d8;
-  --marca: #1f7a4d;
+  --texto: #241a1d;
+  --texto-suave: #675559;
+  --borde: #ebdde0;
+  --marca: #7a1f3d;
   --marca-texto: #ffffff;
-  --marca-suave: #e3f1e8;
-  --ingreso: #1f7a4d;
-  --gasto: #b3261e;
+  --marca-suave: #f5e4e9;
+  --ingreso: #1e7a4a;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema='claro']) {
-    --fondo: #121412;
-    --superficie: #1c1f1d;
-    --texto: #eef0ec;
-    --texto-suave: #a3aaa4;
-    --borde: #2e332f;
-    --marca: #4cc38a;
-    --marca-texto: #0b1f14;
-    --marca-suave: #1d3328;
-    --ingreso: #4cc38a;
-    --gasto: #ff8a80;
+    --fondo: #140c0f;
+    --superficie: #1f1418;
+    --texto: #f4ebee;
+    --texto-suave: #b9a6ac;
+    --borde: #36252b;
+    --marca: #e8879f;
+    --marca-texto: #2a0a14;
+    --marca-suave: #3a1c26;
+    --ingreso: #5ccb93;
     color-scheme: dark;
   }
-}
-
-:root[data-tema='oscuro'] {
-  --fondo: #121412;
-  --superficie: #1c1f1d;
-  --texto: #eef0ec;
-  --texto-suave: #a3aaa4;
-  --borde: #2e332f;
-  --marca: #4cc38a;
-  --marca-texto: #0b1f14;
-  --marca-suave: #1d3328;
-  --ingreso: #4cc38a;
-  --gasto: #ff8a80;
-  color-scheme: dark;
 }
 
 * {
@@ -63,10 +50,27 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-button {
+button,
+input {
   font: inherit;
   color: inherit;
+}
+
+/* touch-action: evita que tocar rápido varias veces haga zoom en iPhone */
+button {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--marca);
+  outline-offset: 2px;
 }
 
 .marco {
@@ -74,13 +78,24 @@ button {
   margin: 0 auto;
   min-height: 100dvh;
   /* Respeta la muesca y la barra de gestos del iPhone */
-  padding: env(safe-area-inset-top) 16px calc(96px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 16px calc(100px + env(safe-area-inset-bottom));
+}
+
+.marco.sin-barra {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 
 .encabezado h1 {
   font-size: 1.6rem;
   margin: 20px 0 12px;
 }
+
+.centrado {
+  text-align: center;
+  margin-top: 40px;
+}
+
+/* ---------- Tarjetas y textos ---------- */
 
 .tarjeta {
   background: var(--superficie);
@@ -93,6 +108,10 @@ button {
 .tarjeta.destacada {
   background: var(--marca-suave);
   border-color: transparent;
+}
+
+.tarjeta.advertencia {
+  border-color: var(--marca);
 }
 
 .tarjeta.vacia {
@@ -123,9 +142,25 @@ button {
   overflow-wrap: anywhere;
 }
 
+.numero {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .nota {
   font-size: 0.9rem;
   color: var(--texto-suave);
+}
+
+.error {
+  color: var(--texto);
+  background: var(--marca-suave);
+  border-left: 4px solid var(--marca);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 8px 0 !important;
+  font-weight: 600;
 }
 
 .pasos {
@@ -156,6 +191,102 @@ button {
   color: var(--texto-suave);
 }
 
+code {
+  font-size: 0.9em;
+  background: var(--fondo);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.titulo-seccion {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.enlace {
+  border: 0;
+  background: none;
+  color: var(--marca);
+  font-weight: 600;
+  padding: 8px 0 8px 12px;
+}
+
+/* ---------- Botones y campos ---------- */
+
+.boton {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--marca);
+  color: var(--marca-texto);
+  font-weight: 700;
+}
+
+.boton-grande {
+  min-height: 60px;
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+
+.boton-peligro {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: transparent;
+  font-weight: 600;
+}
+
+.icono-boton {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  font-size: 1.2rem;
+}
+
+.campo {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  /* 16px o más: así el iPhone no hace zoom al tocar el campo */
+  font-size: 1rem;
+}
+
+.campo-fecha {
+  flex: 1;
+  min-width: 150px;
+}
+
+.formulario {
+  margin-top: 10px;
+}
+
+.etiqueta-campo {
+  display: block;
+  margin-top: 10px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.etiqueta-campo .campo {
+  margin-top: 4px;
+  font-weight: 400;
+}
+
 .selector {
   display: flex;
   gap: 6px;
@@ -179,7 +310,222 @@ button {
   color: var(--marca-texto);
 }
 
-/* Barra inferior fija: todo al alcance del pulgar */
+/* Fichas: opciones que se tocan (cuentas, categorías, fechas) */
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ficha {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 24px;
+  background: var(--superficie);
+  font-weight: 600;
+}
+
+.ficha.elegida {
+  background: var(--marca);
+  border-color: var(--marca);
+  color: var(--marca-texto);
+}
+
+.grupo {
+  margin-top: 18px;
+}
+
+.grupo .etiqueta {
+  margin: 0;
+}
+
+/* Muestras de color (Ajustes) */
+.muestras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.muestra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 16px 6px 8px;
+  border: 2px solid var(--borde);
+  border-radius: 26px;
+  background: var(--superficie);
+  font-weight: 600;
+}
+
+.muestra.elegida {
+  border-color: var(--marca);
+}
+
+.muestra-color {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+/* ---------- Pantalla Agregar ---------- */
+
+.barra-superior {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  margin-bottom: 8px;
+}
+
+.barra-superior .selector {
+  flex: 1;
+  margin-top: 0;
+}
+
+.pantalla-monto {
+  text-align: right;
+  padding: 4px 6px 0;
+  min-height: 118px;
+}
+
+.expresion {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.pantalla-monto .cifra-grande {
+  margin: 0 0 4px !important;
+}
+
+.pantalla-monto .monto-ingreso {
+  color: var(--ingreso);
+}
+
+.teclado {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.tecla {
+  min-height: 58px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tecla:active {
+  background: var(--marca-suave);
+}
+
+.tecla.operador {
+  background: var(--marca-suave);
+  color: var(--marca);
+  border-color: transparent;
+}
+
+.tecla.accion {
+  background: var(--fondo);
+  color: var(--texto-suave);
+}
+
+/* Guardar siempre visible abajo, aunque la pantalla se desplace */
+.barra-guardar {
+  position: sticky;
+  bottom: 0;
+  margin: 18px -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--fondo);
+  border-top: 1px solid var(--borde);
+}
+
+/* ---------- Listas ---------- */
+
+.lista-simple {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+
+.fila-cuenta {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.fila-cuenta:first-child {
+  border-top: 0;
+}
+
+.fila {
+  border-top: 1px solid var(--borde);
+}
+
+.fila:first-child {
+  border-top: 0;
+}
+
+.fila-principal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.fila-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fila-titulo {
+  font-weight: 600;
+}
+
+.fila-nota {
+  overflow-wrap: anywhere;
+}
+
+.fila-sub {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.fila-monto {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fila-monto.ingreso {
+  color: var(--ingreso);
+}
+
+.fila-acciones {
+  padding-bottom: 10px;
+}
+
+/* ---------- Barra inferior fija: todo al alcance del pulgar ---------- */
+
 .barra {
   position: fixed;
   left: 0;
@@ -190,19 +536,20 @@ button {
   justify-content: space-around;
   background: var(--superficie);
   border-top: 1px solid var(--borde);
-  padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
 }
 
 .barra-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 72px;
+  flex: 1;
+  min-width: 0;
   min-height: 52px;
   justify-content: center;
   border: 0;
   background: none;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   color: var(--texto-suave);
 }
 
@@ -217,9 +564,10 @@ button {
 }
 
 .barra-agregar {
+  flex: none;
   width: 64px;
   height: 64px;
-  margin-top: -28px;
+  margin: -28px 4px 0;
   border-radius: 50%;
   border: 4px solid var(--fondo);
   background: var(--marca);
@@ -227,6 +575,36 @@ button {
   font-size: 2.2rem;
   line-height: 1;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+}
+
+/* ---------- Avisos ---------- */
+
+.aviso {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  max-width: 528px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--texto);
+  color: var(--fondo);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+
+.aviso-accion {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  min-height: 44px;
+  padding: 0 4px;
 }
 
 .aviso-actualizacion {
@@ -239,11 +617,4 @@ button {
   background: var(--marca);
   color: var(--marca-texto);
   font-weight: 600;
-}
-
-code {
-  font-size: 0.9em;
-  background: var(--fondo);
-  padding: 1px 5px;
-  border-radius: 6px;
 }

@@ -1,29 +1,102 @@
 /**
- * Pantalla de inicio. En la etapa 0 solo muestra la estructura; los saldos
- * reales llegan en la etapa 1.
+ * Inicio: cuánto tienes en total, en cada cuenta y tus últimos movimientos.
  */
+import { FilaMovimiento } from '../componentes/FilaMovimiento';
+import { useEstado } from '../datos/usarEstado';
 import { formatearPesos } from '../dominio/dinero';
+import { hoyISO } from '../dominio/fechas';
+import { ordenarMovimientos } from '../dominio/movimientos';
+import { saldosPorCuenta } from '../dominio/saldos';
+import { irA } from '../ui/ruta';
 import { esIOS, estaInstalada } from '../ui/sistema';
 
 export function Inicio() {
+  const { listo, guardadoSeguro, cuentas, movimientos, categorias } = useEstado();
+
+  if (!listo) return <p class="nota centrado">Cargando…</p>;
+
+  const saldos = saldosPorCuenta(cuentas, movimientos);
+  const total = [...saldos.values()].reduce((suma, s) => suma + s, 0);
+  const recientes = ordenarMovimientos(movimientos).slice(0, 5);
+  const nombreCuenta = new Map(cuentas.map((c) => [c.id, c.nombre]));
+  const nombreCategoria = new Map(categorias.map((c) => [c.id, c.nombre]));
+  const hoy = hoyISO();
+
   return (
     <>
       <header class="encabezado">
         <h1>Registradora</h1>
       </header>
 
+      {!guardadoSeguro && (
+        <section class="tarjeta advertencia" role="alert">
+          <p>
+            <b>Tus datos no se están guardando.</b> Este navegador no permite guardarlos (¿navegación privada?). Ábrela
+            desde el ícono de la pantalla de inicio.
+          </p>
+        </section>
+      )}
+
       {!estaInstalada() && <ComoInstalar />}
 
       <section class="tarjeta">
         <p class="etiqueta">Disponible</p>
-        <p class="cifra-grande">{formatearPesos(0)}</p>
-        <p class="nota">Aquí verás la suma de tus cuentas (Nu, Nequi, efectivo…).</p>
+        <p class="cifra-grande">{formatearPesos(total)}</p>
+        <p class="nota">
+          {cuentas.length === 0
+            ? 'Suma de tus cuentas (Nu, Nequi, efectivo…).'
+            : `Suma de ${cuentas.length} ${cuentas.length === 1 ? 'cuenta' : 'cuentas'}.`}
+        </p>
       </section>
 
-      <section class="tarjeta vacia">
-        <p>Aún no tienes cuentas.</p>
-        <p class="nota">Próxima etapa: crear cuentas y registrar movimientos.</p>
-      </section>
+      {cuentas.length === 0 ? (
+        <section class="tarjeta vacia">
+          <p>Empieza creando tus cuentas.</p>
+          <p class="nota">Con el saldo que tienes hoy en cada una.</p>
+          <button class="boton" onClick={() => irA('cuentas')}>
+            Crear mis cuentas
+          </button>
+        </section>
+      ) : (
+        <section class="tarjeta">
+          <div class="titulo-seccion">
+            <p class="etiqueta">Cuentas</p>
+            <button class="enlace" onClick={() => irA('cuentas')}>
+              Editar
+            </button>
+          </div>
+          <ul class="lista-simple">
+            {cuentas.map((c) => (
+              <li key={c.id} class="fila-cuenta">
+                <span>{c.nombre}</span>
+                <span class="numero">{formatearPesos(saldos.get(c.id) ?? 0)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {recientes.length > 0 && (
+        <section class="tarjeta">
+          <div class="titulo-seccion">
+            <p class="etiqueta">Últimos movimientos</p>
+            <button class="enlace" onClick={() => irA('movimientos')}>
+              Ver todos
+            </button>
+          </div>
+          <ul class="lista-simple">
+            {recientes.map((m) => (
+              <FilaMovimiento
+                key={m.id}
+                movimiento={m}
+                hoy={hoy}
+                nombreCuenta={nombreCuenta.get(m.cuentaId) ?? 'Cuenta eliminada'}
+                nombreCategoria={m.categoriaId ? (nombreCategoria.get(m.categoriaId) ?? null) : null}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -45,8 +118,7 @@ function ComoInstalar() {
             Elige <b>Agregar a inicio</b> y luego <b>Agregar</b>.
           </li>
           <li>
-            Usa siempre el ícono <b>Registradora</b>: en iPhone, la app instalada y Safari guardan
-            datos por separado.
+            Usa siempre el ícono <b>Registradora</b>: en iPhone, la app instalada y Safari guardan datos por separado.
           </li>
         </ol>
       ) : (

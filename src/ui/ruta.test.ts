@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { rutaDesdeHash } from './ruta';
+import { parametrosDesdeHash, rutaDesdeHash } from './ruta';
 
 describe('rutaDesdeHash', () => {
   it('reconoce las pantallas', () => {
     expect(rutaDesdeHash('#/agregar')).toBe('agregar');
     expect(rutaDesdeHash('#/ajustes')).toBe('ajustes');
+    expect(rutaDesdeHash('#/movimientos')).toBe('movimientos');
+    expect(rutaDesdeHash('#/cuentas')).toBe('cuentas');
   });
 
   it('va a Inicio si la dirección está vacía o no existe', () => {
@@ -15,5 +17,14 @@ describe('rutaDesdeHash', () => {
 
   it('ignora parámetros extra (para el atajo de Android y futuros enlaces)', () => {
     expect(rutaDesdeHash('#/agregar?tipo=gasto')).toBe('agregar');
+  });
+});
+
+describe('parametrosDesdeHash', () => {
+  it('lee los parámetros', () => {
+    expect(parametrosDesdeHash('#/agregar?tipo=ingreso').get('tipo')).toBe('ingreso');
+  });
+  it('sin parámetros está vacío', () => {
+    expect(parametrosDesdeHash('#/agregar').get('tipo')).toBeNull();
   });
 });
